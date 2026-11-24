@@ -62,6 +62,31 @@ func TestMaxLatin1IsUnicode(t *testing.T) {
 	}
 }
 
+func TestHist(t *testing.T) {
+	var h Hist
+	for _, r := range []rune{'A', 'B', '€'} {
+		h.Observe(r)
+	}
+	got := h.Entries()
+	want := []Entry{
+		{Age: "ASCII", Count: 2},
+		{Age: "2.1", Count: 1},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Entries() len=%d want %d: %+v", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("Entries()[%d]=%+v want %+v", i, got[i], want[i])
+		}
+	}
+	var empty Hist
+	empty.Observe(0x0378)
+	if m := empty.Map(); m != nil {
+		t.Fatalf("unassigned-only hist: got %v want nil", m)
+	}
+}
+
 func TestMaxUnassigned(t *testing.T) {
 	var m Max
 	m.Observe(0x0378)

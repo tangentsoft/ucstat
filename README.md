@@ -10,9 +10,11 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 *   **Encoding** when detected from a leading BOM (UTF-8, UTF-16 LE/BE, or UTF-32 LE/BE)
 
-*   **[Normalization][nrm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; pure ASCII is both NFC _and_ NFD by this definition, as is text uncomplicated by decomposable characters. JSON output also includes a per-form `norm` map (`yes`/`no`/`maybe`).
+*   **[Normalization][nrm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; pure ASCII is both NFC _and_ NFD by this definition, as is text uncomplicated by decomposable characters. [JSON] output also includes a per-form `norm` map (`yes`/`no`/`maybe`).
 
 [Details mode](#details) adds per-character reporting along those same lines.
+
+[JSON]: #json
 
 [cat]: https://www.unicode.org/reports/tr44/#General_Category
 [blk]: https://www.unicode.org/reports/tr44/#Block
@@ -22,6 +24,18 @@ This Unix-style filter collects statistics about a body of text from standard in
 [unf]: https://en.wikipedia.org/wiki/Unicode_equivalence#Normalization
 
 ## Flags
+
+### --details
+
+If you give the program a single character…
+
+```sh
+echo -n 'a' | ucstat
+```
+
+…it reports more details about that character than are given in the default output mode. Give the `--details` flag to do this for every input character.
+
+Aggregate statistics continue to be reported in this mode.
 
 ### --encoding
 
@@ -38,18 +52,6 @@ Hyphens and case are flexible. Bare `UTF-16`/`UTF-32` are rejected as ambiguous.
 ```sh
 iconv -f utf8 -t utf-32le < README.md | ucstat --encoding=utf-32le
 ```
-
-### --details
-
-If you give the program a single character…
-
-```sh
-echo -n 'a' | ucstat
-```
-
-…it reports more details about that character than are given in the default output mode. Give the `--details` flag to do this for every input character.
-
-Aggregate statistics continue to be reported in this mode.
 
 ### --json
 

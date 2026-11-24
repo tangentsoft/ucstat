@@ -9,6 +9,7 @@ package age
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -95,6 +96,71 @@ func (m *Max) Unassigned() int { return m.unassigned }
 
 // Assigned returns the number of assigned code points observed.
 func (m *Max) Assigned() int { return m.assigned }
+
+// Hist accumulates Age labels for observed assigned code points.
+// Code points ≤ 0x7F count as "ASCII"; unassigned code points are skipped.
+type Hist struct {
+	counts map[string]int
+}
+
+// Observe records the Age of r when assigned.
+func (h *Hist) Observe(r rune) {
+	ver, ok := Age(r)
+	if !ok {
+		return
+	}
+	label := ver
+	if r <= 0x7F {
+		label = "ASCII"
+	}
+	if h.counts == nil {
+		h.counts = make(map[string]int)
+	}
+	h.counts[label]++
+}
+
+// Map returns a copy of the age→count map, or nil if empty.
+func (h *Hist) Map() map[string]int {
+	if len(h.counts) == 0 {
+		return nil
+	}
+	out := make(map[string]int, len(h.counts))
+	for k, v := range h.counts {
+		out[k] = v
+	}
+	return out
+}
+
+// Entry is one histogram row after stable sorting.
+type Entry struct {
+	Age   string
+	Count int
+}
+
+// Entries returns histogram rows sorted by count descending, then by
+// age label ascending.
+func (h *Hist) Entries() []Entry {
+	return SortedEntries(h.counts)
+}
+
+// SortedEntries returns map rows sorted by count descending (magnitude),
+// then by age label ascending.
+func SortedEntries(counts map[string]int) []Entry {
+	if len(counts) == 0 {
+		return nil
+	}
+	out := make([]Entry, 0, len(counts))
+	for age, n := range counts {
+		out = append(out, Entry{Age: age, Count: n})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Count != out[j].Count {
+			return out[i].Count > out[j].Count
+		}
+		return out[i].Age < out[j].Age
+	})
+	return out
+}
 
 func parseAge(ver string) (maj, min int, err error) {
 	parts := strings.Split(ver, ".")
