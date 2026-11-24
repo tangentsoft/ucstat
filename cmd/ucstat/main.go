@@ -26,8 +26,8 @@ import (
 type options struct {
 	ShowVersion bool   `long:"version" description:"Show version and exit"`
 	Details     bool   `long:"details" description:"Report properties for each character"`
-	JSON        bool   `long:"json" description:"Emit one JSON document on stdout"`
-	Encoding    string `long:"encoding" value-name:"NAME" description:"Input encoding when no BOM (UTF-8, UTF-16LE, UTF-16BE, UTF-32LE, UTF-32BE); BOM always wins if present"`
+	JSON        bool   `long:"json" description:"Emit results as a JSON document on stdout"`
+	Encoding    string `long:"encoding" value-name:"NAME" description:"Input encoding when no BOM is found"`
 }
 
 func main() {
@@ -41,15 +41,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) int {
 	parser := flags.NewParser(&opts, flags.Default)
 	parser.Usage = "[options] [file ...]"
 	parser.ShortDescription = "Unicode text statistics"
-	parser.LongDescription = "Report statistics about Unicode text from stdin or named files.\n" +
-		"One decoded character (or --details) prints per-character properties\n" +
-		"followed by the aggregate summary; two or more characters print the\n" +
-		"aggregate alone (maximum Unicode Age, age/category/block/script/width/bidi\n" +
-		"histograms, emoji and binary props, normalization Quick_Check, …).\n" +
-		"ASCII-only input (no code point above 0x7F) is reported as ASCII.\n" +
-		"Input encoding is autodetected from a BOM (UTF-8/16/32); otherwise UTF-8.\n" +
-		"Use --encoding to force a named encoding (e.g. BOM-less UTF-32LE from iconv).\n" +
-		"Use --json for a single machine-readable document on stdout."
+	parser.LongDescription = "See https://tangentsoft.com/ucstat/"
 
 	rest, err := parser.ParseArgs(args)
 	if err != nil {
