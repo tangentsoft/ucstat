@@ -33,7 +33,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - **RELEASE_VERSION**: On `release` branch, prefer `v*` tag on current
   checkin, else `VERSION`.
 - **LDFLAGS**: `PriorVersion` + `Branch`; on release also `Version` for
-  clean `vX.Y.Z` from `--version`.
+  clean `vX.Y.Z (Unicode N.M.P)` from `--version`.
 - **Go**: `go 1.24` in `go.mod`. Use a newer Go only if something
   mission-critical requires it.
 - **Lint**: `task lint` → `golangci-lint run`.
@@ -90,8 +90,10 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   branch `release`. Never `fossil update release` inside the trunk tree
   (or the reverse).
 - Release tags are bare `vX.Y.Z`.
-- `ucstat --version` on release builds is clean `vX.Y.Z`. On trunk it is
-  `trunk branch post-v…`. `mkrel` always strips (`-s -w`) and embeds
+- `ucstat --version` on release builds is `vX.Y.Z (Unicode N.M.P)`
+  (UCD edition from `age.UnicodeVersion`). On trunk it is
+  `trunk branch post-v… (Unicode N.M.P)`. Mixed package `UnicodeVersion`
+  values fail tests. `mkrel` always strips (`-s -w`) and embeds
   `Version` only when the Fossil branch is `release` (`OMIT_VERSION=1`
   forces omit).
 

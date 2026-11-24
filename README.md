@@ -69,7 +69,7 @@ We push release images to [Quay] to allow direct runs, without manually download
 
 ```sh
 $ podman run --rm -i quay.io/tangent/ucstat --version
-v0.1.0
+v0.2.0 (Unicode 18.0.0)
 ```
 
 [build]: #build
@@ -112,9 +112,9 @@ Day-to-day work is done on Fossil `trunk`, with branches used when a feature nee
 
 ```shell
 $ task && ./ucstat --version
-trunk branch post-v0.0.0 [01199fd46d] 2026-11-24T12:02:22Z
+trunk branch post-v0.0.0 [01199fd46d] 2026-11-24T12:02:22Z (Unicode 18.0.0)
 $ cd ../release && fossil up && task && ./ucstat --version
-v0.1.0
+v0.2.0 (Unicode 18.0.0)
 ```
 
 ## Related Work
