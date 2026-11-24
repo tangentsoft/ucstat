@@ -45,6 +45,7 @@ tasks:
       - test -f internal/name/tables.go
       - test -f internal/category/tables.go
       - test -f internal/script/tables.go
+      - test -f internal/norm/tables.go
     cmds:
       - task: generate
 
@@ -56,6 +57,7 @@ tasks:
       - internal/name/*.go
       - internal/category/*.go
       - internal/script/*.go
+      - internal/norm/*.go
       - internal/scan/**/*.go
       - internal/version/**/*.go
       - go.mod
@@ -83,12 +85,13 @@ tasks:
       - golangci-lint run
 
   generate:
-    desc: Refresh Age/Name/Category/Script tables from UCD caches (fetch if missing)
+    desc: Refresh Age/Name/Category/Script/Norm tables from UCD caches (fetch if missing)
     cmds:
       - go generate ./internal/age/...
       - go generate ./internal/name/...
       - go generate ./internal/category/...
       - go generate ./internal/script/...
+      - go generate ./internal/norm/...
 
   install:
     desc: Build a native release binary and install it in a sensible PATH location

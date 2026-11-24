@@ -44,7 +44,8 @@ func run(args []string, stdin io.Reader, stdout io.Writer) int {
 	parser.LongDescription = "Report statistics about Unicode text from stdin or named files.\n" +
 		"One decoded character (or --details) prints per-character properties\n" +
 		"followed by the aggregate summary; two or more characters print the\n" +
-		"aggregate alone (maximum Unicode Age, category/script histograms, …).\n" +
+		"aggregate alone (maximum Unicode Age, category/script histograms,\n" +
+		"normalization Quick_Check, …).\n" +
 		"ASCII-only input (no code point above 0x7F) is reported as ASCII.\n" +
 		"Input encoding is autodetected from a BOM (UTF-8/16/32); otherwise UTF-8.\n" +
 		"Use --encoding to force a named encoding (e.g. BOM-less UTF-32LE from iconv).\n" +

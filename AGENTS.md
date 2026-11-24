@@ -6,7 +6,7 @@
 task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
-task generate       # Refresh Age/Name/Category/Script tables (fetch UCD caches if missing)
+task generate       # Refresh Age/Name/Category/Script/Norm tables (fetch UCD caches if missing)
 task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
 task clean          # Remove binary; keep UCD caches and tables.go
 make test           # Same as task test
@@ -48,6 +48,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Name: generated `internal/name/tables.go` from UCD DerivedName.txt (neither file is committed)
 - Category: generated `internal/category/tables.go` from UCD DerivedGeneralCategory.txt (neither file is committed)
 - Script: generated `internal/script/tables.go` from UCD Scripts.txt + PropertyValueAliases.txt (none committed)
+- Norm: generated `internal/norm/tables.go` from UCD DerivedNormalizationProps.txt Quick_Check rows (neither committed)
 
 | Package | Purpose |
 |---------|---------|
@@ -58,6 +59,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 | `internal/name` | Name lookup; codegen |
 | `internal/category` | General_Category lookup + histogram; codegen |
 | `internal/script` | Script lookup + histogram; codegen |
+| `internal/norm` | Normalization Quick_Check + yes/no/maybe; codegen |
 | `tools/` | `mkrel` |
 
 ## UCD data cache
@@ -67,13 +69,15 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   - `internal/name/DerivedName.txt`, `internal/name/tables.go`
   - `internal/category/DerivedGeneralCategory.txt`, `internal/category/tables.go`
   - `internal/script/Scripts.txt`, `internal/script/PropertyValueAliases.txt`, `internal/script/tables.go`
-- Listed in `.fossil-settings/ignore-glob` and `clean-glob`
+  - `internal/norm/DerivedNormalizationProps.txt`, `internal/norm/tables.go`
+- Covered by `.fossil-settings/ignore-glob` and `clean-glob` via `internal/*/tables.go` and `internal/*/*.txt`
 - Fetch each UCD file only if missing:
   - DerivedAge → `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`
   - DerivedName → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedName.txt`
   - DerivedGeneralCategory → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedGeneralCategory.txt`
   - Scripts → `https://www.unicode.org/Public/UCD/latest/ucd/Scripts.txt`
   - PropertyValueAliases (Script short↔long) → `https://www.unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt`
+  - DerivedNormalizationProps → `https://www.unicode.org/Public/UCD/latest/ucd/DerivedNormalizationProps.txt`
 - Codegen writes each package's `tables.go`
 - `task clean` does **not** delete caches or tables; `fossil clean` removes them
 - Build/test/lint auto-generate missing `tables.go` files

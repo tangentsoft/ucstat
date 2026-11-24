@@ -11,6 +11,8 @@
 
 -   Added character script reporting.
 
+-   Added normalization reporting: NFC/NFD/NFKC/NFKD.
+
 -   Autodetect input encoding from a leading BOM; else, assume UTF-8.
 
     The BOM is stripped and not counted as an input character.  Detail
@@ -25,8 +27,9 @@
     single character is given as input, reporting:
 
     -   age
-    -   general category
+    -   category
     -   name
+    -   normalization
     -   script
 
 -   Give `--json` for structured statistics instead of the default

@@ -2,28 +2,23 @@
 
 This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds:
 
-*   **Maximum Unicode age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
+*   **Age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
 
-*   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the [UCD] version baked in at build time.
+*   **[Category][cat]** and **[Script][scr]** charts as a horizontal histogram reporting the classes of each present in the input, scaled to the terminal’s width. The output includes the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
-*   **[Category][cat] chart** as a horizontal histogram reporting the value classes present in the input, scaled to the terminal’s width. It gives the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
-
-*   **[Script][scr] chart** in the same histogram style, reporting human writing systems were found in the input.
+*   **Count** of characters seen, given both as a decoded total and those with code point assignments in the [UCD] version baked in at build time.
 
 *   **Encoding** when detected from a leading BOM (UTF-8, UTF-16 LE/BE, or UTF-32 LE/BE)
 
-In [details mode](#details) it adds a per-character…
+*   **[Normalization][norm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; a given input can be both NFC and NFD for pure ASCII and text uncomplicated by decomposable characters.
 
-*   **age**, naming the standard where that single code point was first assigned
-*   **name**, including the ASCII control codes(^U+0000–U+001F and DELETE) which [UCD] does not deign to name.
-*   **[category][cat]** in both long and short forms
-*   **[script][scr]** in both long and short forms
-
-…plus the source **encoding** once per input stream (before that stream’s characters).
+[Details mode](#details) adds per-character reporting along those same lines.
 
 [cat]: https://www.unicode.org/reports/tr44/#General_Category
 [scr]: https://www.unicode.org/reports/tr24/
+[norm]: https://www.unicode.org/reports/tr15/#Detecting_Normalization_Forms
 [UCD]: https://www.unicode.org/ucd/
+[unf]: https://en.wikipedia.org/wiki/Unicode_equivalence#Normalization
 
 ## Flags
 

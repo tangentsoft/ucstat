@@ -20,6 +20,7 @@ import (
 	"ucstat/internal/age"
 	"ucstat/internal/category"
 	"ucstat/internal/name"
+	"ucstat/internal/norm"
 	"ucstat/internal/script"
 )
 
@@ -42,6 +43,10 @@ type charRecord struct {
 	Name     string `json:"name,omitempty"`
 	Category string `json:"category,omitempty"`
 	Script   string `json:"script,omitempty"`
+	NFCQC    string `json:"nfc_qc,omitempty"`
+	NFDQC    string `json:"nfd_qc,omitempty"`
+	NFKCQC   string `json:"nfkc_qc,omitempty"`
+	NFKDQC   string `json:"nfkd_qc,omitempty"`
 }
 
 // detailGroup partitions detail chars by input source for tabular headers.
@@ -61,9 +66,10 @@ type detailResult struct {
 	Encodings  map[string]string `json:"encodings,omitempty"`
 	Age        string            `json:"age,omitempty"`
 	Assigned   *int              `json:"assigned,omitempty"`
-	Categories map[string]int    `json:"categories,omitempty"`
-	Scripts    map[string]int    `json:"scripts,omitempty"`
-	groups     []detailGroup
+	Categories  map[string]int    `json:"categories,omitempty"`
+	Scripts     map[string]int    `json:"scripts,omitempty"`
+	Normalized  string            `json:"normalized,omitempty"`
+	groups      []detailGroup
 }
 
 // aggregateResult is the JSON/tabular payload for summary output.
@@ -77,6 +83,7 @@ type aggregateResult struct {
 	Chars      *int              `json:"chars,omitempty"`
 	Categories map[string]int    `json:"categories,omitempty"`
 	Scripts    map[string]int    `json:"scripts,omitempty"`
+	Normalized string            `json:"normalized,omitempty"`
 }
 
 func ageLabel(r rune) (string, bool) {
@@ -155,6 +162,14 @@ func observeScripts(runes []rune) map[string]int {
 	return h.Map()
 }
 
+func observeNorm(runes []rune) string {
+	var s norm.Summary
+	for _, r := range runes {
+		s.Observe(r)
+	}
+	return s.Label()
+}
+
 func charFromRune(r rune) charRecord {
 	rec := charRecord{
 		CP:   formatCP(r),
@@ -171,6 +186,12 @@ func charFromRune(r rune) charRecord {
 	}
 	if sc, ok := script.Script(r); ok {
 		rec.Script = sc
+	}
+	if c, ok := norm.All(r); ok {
+		rec.NFCQC = string(c.NFC)
+		rec.NFDQC = string(c.NFD)
+		rec.NFKCQC = string(c.NFKC)
+		rec.NFKDQC = string(c.NFKD)
 	}
 	return rec
 }
@@ -202,6 +223,7 @@ func buildDetail(sources []inputSource, m *age.Max) detailResult {
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
+	out.Normalized = observeNorm(runes)
 	return out
 }
 
@@ -225,6 +247,7 @@ func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
+	out.Normalized = observeNorm(runes)
 	return out
 }
 
@@ -304,11 +327,31 @@ func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
 			return err
 		}
 	}
+	if c.NFCQC != "" {
+		if err := writeLabeled(w, "  ", propWidth, "NFC_QC", c.NFCQC); err != nil {
+			return err
+		}
+	}
+	if c.NFDQC != "" {
+		if err := writeLabeled(w, "  ", propWidth, "NFD_QC", c.NFDQC); err != nil {
+			return err
+		}
+	}
+	if c.NFKCQC != "" {
+		if err := writeLabeled(w, "  ", propWidth, "NFKC_QC", c.NFKCQC); err != nil {
+			return err
+		}
+	}
+	if c.NFKDQC != "" {
+		if err := writeLabeled(w, "  ", propWidth, "NFKD_QC", c.NFKDQC); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 func writeDetailTabular(w io.Writer, d detailResult) error {
-	propWidth := labelWidth("Age", "Name", "Category", "Script")
+	propWidth := labelWidth("Age", "Name", "Category", "Script", "NFC_QC", "NFD_QC", "NFKC_QC", "NFKD_QC")
 	multi := len(d.groups) > 1
 	wrote := false
 	for _, g := range d.groups {
@@ -348,12 +391,13 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		Assigned:   d.Assigned,
 		Categories: d.Categories,
 		Scripts:    d.Scripts,
+		Normalized: d.Normalized,
 	}
 	if total > 0 {
 		a.Chars = &total
 	}
 	if a.Encoding == "" && len(a.Encodings) == 0 && a.Age == "" && a.Assigned == nil &&
-		len(a.Categories) == 0 && len(a.Scripts) == 0 {
+		len(a.Categories) == 0 && len(a.Scripts) == 0 && a.Normalized == "" {
 		return nil
 	}
 	if wrote {
@@ -466,6 +510,9 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	if a.Assigned != nil && a.Chars != nil {
 		labels = append(labels, "Assigned")
 	}
+	if a.Normalized != "" {
+		labels = append(labels, "Normalized")
+	}
 	width := labelWidth(labels...)
 	wroteBody, err := writeEncodingLines(w, "", width, a.Encoding, a.Encodings)
 	if err != nil {
@@ -479,6 +526,12 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	}
 	if a.Assigned != nil && a.Chars != nil {
 		if err := writeLabeled(w, "", width, "Assigned", fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if a.Normalized != "" {
+		if err := writeLabeled(w, "", width, "Normalized", a.Normalized); err != nil {
 			return err
 		}
 		wroteBody = true
