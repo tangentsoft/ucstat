@@ -126,11 +126,11 @@ v0.2.0 (Unicode 18.0.0)
 An aggregate report from `ucstat` claims there is a single character pinning our docs to Unicode 4.1, and all else is either ASCII or Unicode 1. How do we find out which one tips us over?
 
 ```sh
-ucstat --json --details ~/doc/*.md |
+ucstat --json --details doc/*.md |
   jq '.chars[] | select(.age == "4.1")'
 ```
 
-Append `.char` after the closing paren to give the quoted character alone, suppressing all the details about it. (We needed `--details` mode to get a report on every character in the input corpus.)
+Append `.char` after the closing paren to give the quoted character alone, suppressing all the `--details` reporting on every character in the input corpus.
 
 ## Related Work
 
