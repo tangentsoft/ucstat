@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"ucstat/internal/age"
+	"ucstat/internal/name"
 )
 
 // charRecord is one decoded character in detail mode.
@@ -22,6 +23,7 @@ type charRecord struct {
 	CP   string `json:"cp"`
 	Char string `json:"char,omitempty"`
 	Age  string `json:"age,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 
 // detailResult is the JSON/tabular payload for per-character output,
@@ -79,6 +81,9 @@ func buildDetail(runes []rune, m *age.Max) detailResult {
 		if ver, ok := ageLabel(r); ok {
 			rec.Age = ver
 		}
+		if n, ok := name.Name(r); ok {
+			rec.Name = n
+		}
 		chars = append(chars, rec)
 	}
 	out := detailResult{Chars: chars}
@@ -110,7 +115,25 @@ func buildAggregate(m *age.Max) aggregateResult {
 	return out
 }
 
+func labelWidth(labels ...string) int {
+	w := 0
+	for _, l := range labels {
+		if n := len(l); n > w {
+			w = n
+		}
+	}
+	return w
+}
+
+// writeLabeled writes "label: value" with label right-padded/left-spaced
+// to width so colons align across consecutive lines.
+func writeLabeled(w io.Writer, prefix string, width int, label, value string) error {
+	_, err := fmt.Fprintf(w, "%s%*s: %s\n", prefix, width, label, value)
+	return err
+}
+
 func writeDetailTabular(w io.Writer, d detailResult) error {
+	propWidth := labelWidth("Age", "Name")
 	for i, c := range d.Chars {
 		if i > 0 {
 			if _, err := fmt.Fprintln(w); err != nil {
@@ -126,12 +149,16 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 				return err
 			}
 		}
-		if c.Age != "" {
-			if _, err := fmt.Fprintf(w, "  Age: %s\n", c.Age); err != nil {
-				return err
-			}
-		} else {
-			if _, err := fmt.Fprintln(w, "  Age: <unassigned>"); err != nil {
+		ageVal := c.Age
+		if ageVal == "" {
+			ageVal = "<unassigned>"
+		}
+		if err := writeLabeled(w, "  ", propWidth, "Age", ageVal); err != nil {
+			return err
+		}
+		// Omit when still unnamed (private-use, surrogates, reserved, …).
+		if c.Name != "" {
+			if err := writeLabeled(w, "  ", propWidth, "Name", c.Name); err != nil {
 				return err
 			}
 		}
@@ -153,13 +180,21 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 }
 
 func writeAggregateTabular(w io.Writer, a aggregateResult) error {
+	var labels []string
 	if a.Age != "" {
-		if _, err := fmt.Fprintln(w, "Maximum age:", a.Age); err != nil {
+		labels = append(labels, "Maximum age")
+	}
+	if a.Assigned != nil && a.Chars != nil {
+		labels = append(labels, "Assigned")
+	}
+	width := labelWidth(labels...)
+	if a.Age != "" {
+		if err := writeLabeled(w, "", width, "Maximum age", a.Age); err != nil {
 			return err
 		}
 	}
 	if a.Assigned != nil && a.Chars != nil {
-		if _, err := fmt.Fprintf(w, "Assigned: %d/%d\n", *a.Assigned, *a.Chars); err != nil {
+		if err := writeLabeled(w, "", width, "Assigned", fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)); err != nil {
 			return err
 		}
 	}

@@ -40,7 +40,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := "U+00E9 'é'\n  Age: 1.1\n\nMaximum age: 1.1\nAssigned: 1/1\n"
+	want := "U+00E9 'é'\n   Age: 1.1\n  Name: LATIN SMALL LETTER E WITH ACUTE\n\nMaximum age: 1.1\n   Assigned: 1/1\n"
 	if out.String() != want {
 		t.Fatalf("tabular detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -50,7 +50,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1"}],"age":"1.1","assigned":1}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE"}],"age":"1.1","assigned":1}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json detail:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -62,7 +62,7 @@ func TestRunOneRuneASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := "U+0041 'A'\n  Age: ASCII\n\nMaximum age: ASCII\nAssigned: 1/1\n"
+	want := "U+0041 'A'\n   Age: ASCII\n  Name: LATIN CAPITAL LETTER A\n\nMaximum age: ASCII\n   Assigned: 1/1\n"
 	if out.String() != want {
 		t.Fatalf("tabular ASCII detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -74,7 +74,7 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := "Maximum age: 2.1\nAssigned: 2/2\n"
+	want := "Maximum age: 2.1\n   Assigned: 2/2\n"
 	if out.String() != want {
 		t.Fatalf("tabular aggregate:\n got %q\nwant %q", out.String(), want)
 	}
@@ -108,7 +108,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := "U+0041 'A'\n  Age: ASCII\n\nU+00E9 'é'\n  Age: 1.1\n\nMaximum age: 1.1\nAssigned: 2/2\n"
+	want := "U+0041 'A'\n   Age: ASCII\n  Name: LATIN CAPITAL LETTER A\n\nU+00E9 'é'\n   Age: 1.1\n  Name: LATIN SMALL LETTER E WITH ACUTE\n\nMaximum age: 1.1\n   Assigned: 2/2\n"
 	if out.String() != want {
 		t.Fatalf("tabular --details:\n got %q\nwant %q", out.String(), want)
 	}
@@ -118,7 +118,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII"},{"cp":"U+00E9","char":"é","age":"1.1"}],"age":"1.1","assigned":2}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE"}],"age":"1.1","assigned":2}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json --details:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -147,7 +147,7 @@ func TestRunFile(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := "U+00E9 'é'\n  Age: 1.1\n\nMaximum age: 1.1\nAssigned: 1/1\n"
+	want := "U+00E9 'é'\n   Age: 1.1\n  Name: LATIN SMALL LETTER E WITH ACUTE\n\nMaximum age: 1.1\n   Assigned: 1/1\n"
 	if out.String() != want {
 		t.Fatalf("file detail:\n got %q\nwant %q", out.String(), want)
 	}

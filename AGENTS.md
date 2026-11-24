@@ -6,9 +6,9 @@
 task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
-task generate       # Refresh Age tables (fetch DerivedAge.txt if missing)
+task generate       # Refresh Age/Name tables (fetch UCD caches if missing)
 task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
-task clean          # Remove binary; keep DerivedAge.txt and tables.go
+task clean          # Remove binary; keep UCD caches and tables.go
 make test           # Same as task test
 make install        # Same as task install
 ```
@@ -45,6 +45,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - CLI: `github.com/jessevdk/go-flags` (`--help` from struct tags)
 - Logging: `log/slog` + `github.com/Marlliton/slogpretty` on TTY stderr
 - Age: generated `internal/age/tables.go` from UCD DerivedAge.txt (neither file is committed)
+- Name: generated `internal/name/tables.go` from UCD DerivedName.txt (neither file is committed)
 
 | Package | Purpose |
 |---------|---------|
@@ -52,16 +53,21 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 | `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
 | `internal/scan` | UTF-8 rune streaming |
 | `internal/age` | Age lookup + MaxAge; codegen |
+| `internal/name` | Name lookup; codegen |
 | `tools/` | `mkrel` |
 
-## Age data cache
+## UCD data cache
 
-- Paths (never commit): `internal/age/DerivedAge.txt`, `internal/age/tables.go`
+- Paths (never commit):
+  - `internal/age/DerivedAge.txt`, `internal/age/tables.go`
+  - `internal/name/DerivedName.txt`, `internal/name/tables.go`
 - Listed in `.fossil-settings/ignore-glob` and `clean-glob`
-- Fetch DerivedAge only if missing from
-  `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`; codegen writes `tables.go`
-- `task clean` does **not** delete either; `fossil clean` removes both
-- Build/test/lint auto-generate `tables.go` when missing
+- Fetch each UCD file only if missing:
+  - DerivedAge → `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`
+  - DerivedName → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedName.txt`
+- Codegen writes each package's `tables.go`
+- `task clean` does **not** delete caches or tables; `fossil clean` removes them
+- Build/test/lint auto-generate missing `tables.go` files
 
 ## Version control
 
@@ -94,7 +100,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - MIT license (`LICENSE.md`)
 - Prefer `AGENTS.md` over Cursor-specific rule files unless a feature
   requires the latter
-- Do not abuse the Unicode.org URL: cache DerivedAge and tables.go locally
+- Do not abuse the Unicode.org URL: cache UCD files and tables.go locally
 - Do not remap `HOME` into the checkout when running `go`. Taskfile and
   `tools/mkrel` bounce a checkout-scoped `HOME` back to the account home so
   Go telemetry stays out of the tree (`GOTELEMETRY` is non-settable). Prefer

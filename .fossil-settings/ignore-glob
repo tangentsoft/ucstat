@@ -2,4 +2,6 @@ ucstat
 *.exe
 internal/age/DerivedAge.txt
 internal/age/tables.go
+internal/name/DerivedName.txt
+internal/name/tables.go
 dist/*

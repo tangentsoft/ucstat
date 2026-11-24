@@ -6,7 +6,13 @@ The tool reports:
 
 *   **Maximum Unicode age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
 
-*   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the version of Unicode baked in at build time.
+*   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the [UCD] version baked in at build time.
+
+In [details mode](#details) it adds:
+
+*   **Character names** for each decoded character, including the ASCII control codes(^U+0000–U+001F and DELETE) which [UCD] does not deign to name.
+
+[UCD]: https://www.unicode.org/ucd/
 
 ## Flags
 
@@ -18,13 +24,17 @@ If you give the program a single character…
 echo -n 'a' | ucstat
 ```
 
-…it reports more details about that character than are given in the default aggregate statistics output mode. Give the `--details` flag to give these details for every input character.
+…it reports more details about that character than are given in the default output mode. Give the `--details` flag to do this for every input character.
+
+Aggregate statistics continue to be reported in this mode.
 
 ### --json
 
 This switches the default human-readable tabular output mode to give the same data in JSON form, for automated consumption.
 
 Warnings and errors are on stderr to allow redirection of this without worry over intermixing those with the result data.
+
+Combine this with `--details` to include an array of per-character information in the report.
 
 ## Downloads
 
@@ -73,8 +83,6 @@ To avoid abusing the Unicode data providers, `task`/`make clean` does not remove
 We choose not to commit these files to the code repository because we do not wish to pin this program to a specific version of Unicode. We rely on each builder to pull the current UCD files at build time. From that point forward, the local copies serve as long-lived caches; Unicode rarely updates more than once a year. “Outdated” binaries are likely good enough for local purposes until you start seeing `unassigned code point` warnings for text you know is legal Unicode.
 
 Release binaries use the current Unicode standard in effect at the time; 18.0.0 at the moment.
-
-[UCD]: https://www.unicode.org/ucd/
 
 ### Versioning
 
