@@ -2,7 +2,7 @@ TASK := $(shell { command -v task 2>/dev/null || command -v go-task 2>/dev/null 
 
 BIN  := ucstat
 UTIL := clean generate lint
-DIST := container cntlocal install release
+DIST := container cntlocal install login release
 
 TABLES := internal/age/tables.go
 

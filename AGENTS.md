@@ -70,9 +70,13 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 ## Release / Podman
 
 - `Containerfile`: multi-stage, no CGO apt stack; final stage **`FROM scratch`**
-- Image: `quay.io/tangent/ucstat`
-- Binaries also published via Fossil `/uv`
-- `task install` / `release` / `container` wrap `tools/mkrel` (install = native release build + PATH copy)
+- Image: `quay.io/tangent/ucstat` (multi-arch linux/amd64 + linux/arm64)
+- `task release` farms 6 host archives into Fossil `/uv`, builds/pushes the
+  multi-arch image (set `PUSH=0` / `UV=0` to skip), then tags `vX.Y.Z`
+- Cross-compiles with `CGO_ENABLED=0` (no remote CGO farm); container arches
+  use `podman build --platform`
+- `task login` → `podman login quay.io`; `task container` pushes a pre-release
+  tag; `task install` = host `mkrel native` + PATH copy
 
 ## Important Constraints
 

@@ -8,7 +8,8 @@ Further statistics may follow: categories, scripts, encodings, normalization, na
 
 ## Downloads
 
-Pre-built static binaries are [available here](/uvlist) for direct download.
+Pre-built static binaries for Windows, macOS, and Linux (amd64 and arm64) are
+[available here](/uvlist) for direct download.
 
 Our versionless URLs allow pulling the current release without prior knowledge of its version number.(^Those who need a specific version can pull its source code using its [Fossil tag](/taglist) and [build] from that.)
 
@@ -37,10 +38,11 @@ Other useful top-level targets include:
 
 ```shell
 task clean      # remove build products
-task container  # build via Podman; used by release process
-task install    # build native release binary, cp to PATH
+task container  # build + push multi-arch Quay image (pre-release tag)
+task install    # native release binary into PATH (+ dist/)
 task lint       # check for Go code style problems
-task release    # cut release via tools/mkrel
+task login      # podman login to Quay.io
+task release    # cut release via tools/mkrel (dist + /uv + Quay)
 task test       # run built-in self-test suite
 ```
 
