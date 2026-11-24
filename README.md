@@ -6,9 +6,11 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 *   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the [UCD] version baked in at build time.
 
-*   **[Category][cat] chart**: a horizontal histogram of the value classes present in the input, scaled to the terminal’s width. It gives the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
+*   **[Category][cat] chart** as a horizontal histogram reporting the value classes present in the input, scaled to the terminal’s width. It gives the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
-*   **[Script][scr] chart**: same style of histogram reporting which human writing systems were found in the input.
+*   **[Script][scr] chart** in the same histogram style, reporting human writing systems were found in the input.
+
+*   **Encoding** when detected from a leading BOM (UTF-8, UTF-16 LE/BE, or UTF-32 LE/BE)
 
 In [details mode](#details) it adds a per-character…
 
@@ -17,11 +19,29 @@ In [details mode](#details) it adds a per-character…
 *   **[category][cat]** in both long and short forms
 *   **[script][scr]** in both long and short forms
 
+…plus the source **encoding** once per input stream (before that stream’s characters).
+
 [cat]: https://www.unicode.org/reports/tr44/#General_Category
 [scr]: https://www.unicode.org/reports/tr24/
 [UCD]: https://www.unicode.org/ucd/
 
 ## Flags
+
+### --encoding
+
+Force the input encoding when there is no BOM.(^When a BOM is present and `--encoding` names a different encoding, `ucstat` warns, then takes the BOM as authoritative for that data stream. This condition is easiest to trigger when giving multiple inputs, which is why `ucstat` prefers the per-input BOM check.) Accepted names are:
+
+* `UTF-8`
+* `UTF-16LE`
+* `UTF-16BE`
+* `UTF-32LE`
+* `UTF-32BE`
+
+Hyphens and case are flexible. Bare `UTF-16`/`UTF-32` are rejected as ambiguous.
+
+```sh
+iconv -f utf8 -t utf-32le < README.md | ucstat --encoding=utf-32le
+```
 
 ### --details
 

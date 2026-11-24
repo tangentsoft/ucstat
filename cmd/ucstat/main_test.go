@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,7 +56,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	}
 	catBar := strings.Repeat("█", 13)
 	scriptBar := strings.Repeat("█", 22)
-	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -65,7 +66,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"encoding":"UTF-8","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json detail:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -80,7 +81,7 @@ func TestRunOneRuneASCII(t *testing.T) {
 	}
 	catBar := strings.Repeat("█", 13)
 	scriptBar := strings.Repeat("█", 22)
-	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\nMaximum age: ASCII\n   Assigned: 1/1\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\n   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 1/1\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular ASCII detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -95,7 +96,7 @@ func TestRunAggregate(t *testing.T) {
 	}
 	catBar := strings.Repeat("█", 13)
 	scriptBar := strings.Repeat("█", 21)
-	want := "Maximum age: 2.1\n   Assigned: 2/2\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n  Sc  Currency_Symbol   " + catBar + "  1\n\nScripts:\n  Latn  Latin   " + scriptBar + "  1\n  Zyyy  Common  " + scriptBar + "  1\n"
+	want := "   Encoding: UTF-8\nMaximum age: 2.1\n   Assigned: 2/2\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n  Sc  Currency_Symbol   " + catBar + "  1\n\nScripts:\n  Latn  Latin   " + scriptBar + "  1\n  Zyyy  Common  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular aggregate:\n got %q\nwant %q", out.String(), want)
 	}
@@ -105,7 +106,7 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"age":"2.1","assigned":2,"chars":2,"categories":{"Lu":1,"Sc":1},"scripts":{"Latn":1,"Zyyy":1}}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"2.1","assigned":2,"chars":2,"categories":{"Lu":1,"Sc":1},"scripts":{"Latn":1,"Zyyy":1}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -117,7 +118,7 @@ func TestRunAggregateASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"age":"ASCII","assigned":2,"chars":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"ASCII","assigned":2,"chars":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json ASCII aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -132,7 +133,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	}
 	catBar := strings.Repeat("█", 13)
 	scriptBar := strings.Repeat("█", 22)
-	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 2/2\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  2\n"
+	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 2/2\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  2\n"
 	if out.String() != want {
 		t.Fatalf("tabular --details:\n got %q\nwant %q", out.String(), want)
 	}
@@ -142,7 +143,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","script":"Latn"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"age":"1.1","assigned":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","script":"Latn"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"encoding":"UTF-8","age":"1.1","assigned":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json --details:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -160,7 +161,7 @@ func TestRunCategoryBarsScaled(t *testing.T) {
 	lu := strings.Repeat("█", 13)
 	ll := strings.Repeat("█", 3)
 	scriptBar := strings.Repeat("█", 22)
-	want := "Maximum age: ASCII\n   Assigned: 5/5\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  5\n"
+	want := "   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 5/5\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  5\n"
 	if out.String() != want {
 		t.Fatalf("scaled bars:\n got %q\nwant %q", out.String(), want)
 	}
@@ -192,8 +193,176 @@ func TestRunFile(t *testing.T) {
 	}
 	catBar := strings.Repeat("█", 13)
 	scriptBar := strings.Repeat("█", 22)
-	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("file detail:\n got %q\nwant %q", out.String(), want)
+	}
+}
+
+func utf16LEWithBOM(runes ...rune) []byte {
+	var buf bytes.Buffer
+	_ = binary.Write(&buf, binary.LittleEndian, uint16(0xFEFF))
+	for _, r := range runes {
+		if r > 0xFFFF {
+			r1, r2 := utf16SurrogatePair(r)
+			_ = binary.Write(&buf, binary.LittleEndian, r1)
+			_ = binary.Write(&buf, binary.LittleEndian, r2)
+			continue
+		}
+		_ = binary.Write(&buf, binary.LittleEndian, uint16(r))
+	}
+	return buf.Bytes()
+}
+
+func utf16SurrogatePair(r rune) (uint16, uint16) {
+	r -= 0x10000
+	return uint16(0xD800 + (r >> 10)), uint16(0xDC00 + (r & 0x3FF))
+}
+
+func TestRunUTF16LEDetail(t *testing.T) {
+	withChartWidth(t, 40)
+	var out bytes.Buffer
+	code := run([]string{}, bytes.NewReader(utf16LEWithBOM('é')), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 22)
+	want := "Encoding: UTF-16LE\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\n   Encoding: UTF-16LE\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	if out.String() != want {
+		t.Fatalf("UTF-16LE detail:\n got %q\nwant %q", out.String(), want)
+	}
+
+	out.Reset()
+	code = run([]string{"--json"}, bytes.NewReader(utf16LEWithBOM('é')), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
+	if out.String() != wantJSON {
+		t.Fatalf("UTF-16LE json:\n got %q\nwant %q", out.String(), wantJSON)
+	}
+}
+
+func utf32LENoBOM(runes ...rune) []byte {
+	var buf bytes.Buffer
+	for _, r := range runes {
+		_ = binary.Write(&buf, binary.LittleEndian, uint32(r))
+	}
+	return buf.Bytes()
+}
+
+func TestRunEncodingFlagUTF32LE(t *testing.T) {
+	withChartWidth(t, 40)
+	var out bytes.Buffer
+	code := run([]string{"--encoding=utf-32le", "--json"}, bytes.NewReader(utf32LENoBOM('é')), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"encoding":"UTF-32LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
+	if out.String() != wantJSON {
+		t.Fatalf("forced UTF-32LE json:\n got %q\nwant %q", out.String(), wantJSON)
+	}
+}
+
+func TestRunEncodingFlagBOMOverride(t *testing.T) {
+	// --encoding=utf-8 but stream is UTF-16LE with BOM → obey BOM.
+	var out bytes.Buffer
+	code := run([]string{"--encoding=utf-8", "--json"}, bytes.NewReader(utf16LEWithBOM('é')), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
+	if out.String() != wantJSON {
+		t.Fatalf("BOM override json:\n got %q\nwant %q", out.String(), wantJSON)
+	}
+}
+
+func TestRunEncodingFlagMultiInputBOMWins(t *testing.T) {
+	// Global --encoding=utf-8: BOM-less file uses it; UTF-16LE BOM file overrides per source.
+	dir := t.TempDir()
+	utf8Path := filepath.Join(dir, "plain.txt")
+	utf16Path := filepath.Join(dir, "bom.txt")
+	if err := os.WriteFile(utf8Path, []byte("A"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(utf16Path, utf16LEWithBOM('B'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	code := run([]string{"--encoding=utf-8", "--json", utf8Path, utf16Path}, strings.NewReader(""), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got := out.String()
+	if !strings.Contains(got, `"encodings":`) {
+		t.Fatalf("want per-path encodings, got %s", got)
+	}
+	if !strings.Contains(got, `"UTF-8"`) || !strings.Contains(got, `"UTF-16LE"`) {
+		t.Fatalf("want UTF-8 (forced) and UTF-16LE (BOM), got %s", got)
+	}
+}
+
+func TestRunEncodingFlagInvalid(t *testing.T) {
+	var out bytes.Buffer
+	code := run([]string{"--encoding=latin1"}, strings.NewReader("a"), &out)
+	if code != 1 {
+		t.Fatalf("exit %d want 1", code)
+	}
+	if out.Len() != 0 {
+		t.Fatalf("stdout should be empty on error, got %q", out.String())
+	}
+}
+
+func TestRunEncodingFlagAmbiguous(t *testing.T) {
+	var out bytes.Buffer
+	code := run([]string{"--encoding=utf-16"}, strings.NewReader("a"), &out)
+	if code != 1 {
+		t.Fatalf("exit %d want 1", code)
+	}
+}
+
+func TestRunMultiFileEncodings(t *testing.T) {
+	withChartWidth(t, 40)
+	dir := t.TempDir()
+	utf8Path := filepath.Join(dir, "a.txt")
+	utf16Path := filepath.Join(dir, "b.txt")
+	if err := os.WriteFile(utf8Path, []byte("A"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(utf16Path, utf16LEWithBOM('B'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	code := run([]string{"--details", utf8Path, utf16Path}, strings.NewReader(""), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got := out.String()
+	if !strings.Contains(got, utf8Path+"\nEncoding: UTF-8\n") {
+		t.Fatalf("missing UTF-8 source header:\n%s", got)
+	}
+	if !strings.Contains(got, utf16Path+"\nEncoding: UTF-16LE\n") {
+		t.Fatalf("missing UTF-16LE source header:\n%s", got)
+	}
+	if !strings.Contains(got, "Encoding:\n  "+utf8Path+": UTF-8\n  "+utf16Path+": UTF-16LE\n") {
+		t.Fatalf("missing aggregate encoding map:\n%s", got)
+	}
+
+	out.Reset()
+	code = run([]string{"--json", utf8Path, utf16Path}, strings.NewReader(""), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	gotJSON := out.String()
+	if !strings.Contains(gotJSON, `"encodings":`) {
+		t.Fatalf("want encodings map, got %s", gotJSON)
+	}
+	if !strings.Contains(gotJSON, `"UTF-8"`) || !strings.Contains(gotJSON, `"UTF-16LE"`) {
+		t.Fatalf("want both encodings, got %s", gotJSON)
+	}
+	if strings.Contains(gotJSON, `"encoding":`) {
+		t.Fatalf("unanimous encoding key should be absent, got %s", gotJSON)
 	}
 }

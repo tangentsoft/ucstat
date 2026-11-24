@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -26,6 +27,13 @@ import (
 // Tests may override it; production uses stdoutColumns.
 var outputColumns = stdoutColumns
 
+// inputSource is one scanned stdin/file stream with its detected encoding.
+type inputSource struct {
+	Name     string
+	Encoding string
+	Runes    []rune
+}
+
 // charRecord is one decoded character in detail mode.
 type charRecord struct {
 	CP       string `json:"cp"`
@@ -36,27 +44,39 @@ type charRecord struct {
 	Script   string `json:"script,omitempty"`
 }
 
+// detailGroup partitions detail chars by input source for tabular headers.
+type detailGroup struct {
+	name     string
+	encoding string
+	chars    []charRecord
+}
+
 // detailResult is the JSON/tabular payload for per-character output,
 // including the same aggregate fields shown in aggregate mode.
 // Total character count is len(Chars); assigned == len(Chars) means
 // no unassigned code points.
 type detailResult struct {
-	Chars      []charRecord   `json:"chars"`
-	Age        string         `json:"age,omitempty"`
-	Assigned   *int           `json:"assigned,omitempty"`
-	Categories map[string]int `json:"categories,omitempty"`
-	Scripts    map[string]int `json:"scripts,omitempty"`
+	Chars      []charRecord      `json:"chars"`
+	Encoding   string            `json:"encoding,omitempty"`
+	Encodings  map[string]string `json:"encodings,omitempty"`
+	Age        string            `json:"age,omitempty"`
+	Assigned   *int              `json:"assigned,omitempty"`
+	Categories map[string]int    `json:"categories,omitempty"`
+	Scripts    map[string]int    `json:"scripts,omitempty"`
+	groups     []detailGroup
 }
 
 // aggregateResult is the JSON/tabular payload for summary output.
 // Chars is the total decoded character count; assigned == chars means
 // no unassigned code points. Empty input is {"chars":0}.
 type aggregateResult struct {
-	Age        string         `json:"age,omitempty"`
-	Assigned   *int           `json:"assigned,omitempty"`
-	Chars      *int           `json:"chars,omitempty"`
-	Categories map[string]int `json:"categories,omitempty"`
-	Scripts    map[string]int `json:"scripts,omitempty"`
+	Encoding   string            `json:"encoding,omitempty"`
+	Encodings  map[string]string `json:"encodings,omitempty"`
+	Age        string            `json:"age,omitempty"`
+	Assigned   *int              `json:"assigned,omitempty"`
+	Chars      *int              `json:"chars,omitempty"`
+	Categories map[string]int    `json:"categories,omitempty"`
+	Scripts    map[string]int    `json:"scripts,omitempty"`
 }
 
 func ageLabel(r rune) (string, bool) {
@@ -85,6 +105,40 @@ func totalChars(m *age.Max) int {
 	return m.Assigned() + m.Unassigned()
 }
 
+func allRunes(sources []inputSource) []rune {
+	n := 0
+	for _, s := range sources {
+		n += len(s.Runes)
+	}
+	out := make([]rune, 0, n)
+	for _, s := range sources {
+		out = append(out, s.Runes...)
+	}
+	return out
+}
+
+func encodingSummary(sources []inputSource) (single string, bySource map[string]string) {
+	if len(sources) == 0 {
+		return "", nil
+	}
+	first := sources[0].Encoding
+	same := true
+	for _, s := range sources[1:] {
+		if s.Encoding != first {
+			same = false
+			break
+		}
+	}
+	if same {
+		return first, nil
+	}
+	m := make(map[string]string, len(sources))
+	for _, s := range sources {
+		m[s.Name] = s.Encoding
+	}
+	return "", m
+}
+
 func observeCategories(runes []rune) map[string]int {
 	var h category.Hist
 	for _, r := range runes {
@@ -101,42 +155,57 @@ func observeScripts(runes []rune) map[string]int {
 	return h.Map()
 }
 
-func buildDetail(runes []rune, m *age.Max) detailResult {
-	chars := make([]charRecord, 0, len(runes))
-	for _, r := range runes {
-		rec := charRecord{
-			CP:   formatCP(r),
-			Char: printableChar(r),
-		}
-		if ver, ok := ageLabel(r); ok {
-			rec.Age = ver
-		}
-		if n, ok := name.Name(r); ok {
-			rec.Name = n
-		}
-		if cat, ok := category.Category(r); ok {
-			rec.Category = cat
-		}
-		if sc, ok := script.Script(r); ok {
-			rec.Script = sc
-		}
-		chars = append(chars, rec)
+func charFromRune(r rune) charRecord {
+	rec := charRecord{
+		CP:   formatCP(r),
+		Char: printableChar(r),
 	}
-	out := detailResult{Chars: chars}
+	if ver, ok := ageLabel(r); ok {
+		rec.Age = ver
+	}
+	if n, ok := name.Name(r); ok {
+		rec.Name = n
+	}
+	if cat, ok := category.Category(r); ok {
+		rec.Category = cat
+	}
+	if sc, ok := script.Script(r); ok {
+		rec.Script = sc
+	}
+	return rec
+}
+
+func buildDetail(sources []inputSource, m *age.Max) detailResult {
+	groups := make([]detailGroup, 0, len(sources))
+	chars := make([]charRecord, 0)
+	for _, src := range sources {
+		g := detailGroup{name: src.Name, encoding: src.Encoding}
+		for _, r := range src.Runes {
+			rec := charFromRune(r)
+			g.chars = append(g.chars, rec)
+			chars = append(chars, rec)
+		}
+		groups = append(groups, g)
+	}
+	out := detailResult{Chars: chars, groups: groups}
 	if totalChars(m) == 0 {
 		return out
 	}
+	enc, encs := encodingSummary(sources)
+	out.Encoding = enc
+	out.Encodings = encs
 	assigned := m.Assigned()
 	out.Assigned = &assigned
 	if ver := m.Version(); ver != "" {
 		out.Age = ver
 	}
+	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
 	return out
 }
 
-func buildAggregate(runes []rune, m *age.Max) aggregateResult {
+func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 	out := aggregateResult{}
 	total := totalChars(m)
 	if total == 0 {
@@ -144,12 +213,16 @@ func buildAggregate(runes []rune, m *age.Max) aggregateResult {
 		out.Chars = &zero
 		return out
 	}
+	enc, encs := encodingSummary(sources)
+	out.Encoding = enc
+	out.Encodings = encs
 	assigned := m.Assigned()
 	out.Assigned = &assigned
 	out.Chars = &total
 	if ver := m.Version(); ver != "" {
 		out.Age = ver
 	}
+	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
 	return out
@@ -172,49 +245,105 @@ func writeLabeled(w io.Writer, prefix string, width int, label, value string) er
 	return err
 }
 
+func writeEncodingLines(w io.Writer, prefix string, width int, encoding string, encodings map[string]string) (bool, error) {
+	if encoding != "" {
+		if err := writeLabeled(w, prefix, width, "Encoding", encoding); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	if len(encodings) == 0 {
+		return false, nil
+	}
+	keys := make([]string, 0, len(encodings))
+	for k := range encodings {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	if _, err := fmt.Fprintf(w, "%s%*s:\n", prefix, width, "Encoding"); err != nil {
+		return false, err
+	}
+	for _, k := range keys {
+		if _, err := fmt.Fprintf(w, "%s  %s: %s\n", prefix, k, encodings[k]); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
+	if c.Char != "" {
+		if _, err := fmt.Fprintf(w, "%s '%s'\n", c.CP, c.Char); err != nil {
+			return err
+		}
+	} else {
+		if _, err := fmt.Fprintf(w, "%s\n", c.CP); err != nil {
+			return err
+		}
+	}
+	ageVal := c.Age
+	if ageVal == "" {
+		ageVal = "<unassigned>"
+	}
+	if err := writeLabeled(w, "  ", propWidth, "Age", ageVal); err != nil {
+		return err
+	}
+	// Omit when still unnamed (private-use, surrogates, reserved, …).
+	if c.Name != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Name", c.Name); err != nil {
+			return err
+		}
+	}
+	if c.Category != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Category", category.Label(c.Category)); err != nil {
+			return err
+		}
+	}
+	if c.Script != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Script", script.Label(c.Script)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func writeDetailTabular(w io.Writer, d detailResult) error {
 	propWidth := labelWidth("Age", "Name", "Category", "Script")
-	for i, c := range d.Chars {
-		if i > 0 {
+	multi := len(d.groups) > 1
+	wrote := false
+	for _, g := range d.groups {
+		if len(g.chars) == 0 {
+			continue
+		}
+		if wrote {
 			if _, err := fmt.Fprintln(w); err != nil {
 				return err
 			}
 		}
-		if c.Char != "" {
-			if _, err := fmt.Fprintf(w, "%s '%s'\n", c.CP, c.Char); err != nil {
-				return err
-			}
-		} else {
-			if _, err := fmt.Fprintf(w, "%s\n", c.CP); err != nil {
+		if multi {
+			if _, err := fmt.Fprintln(w, g.name); err != nil {
 				return err
 			}
 		}
-		ageVal := c.Age
-		if ageVal == "" {
-			ageVal = "<unassigned>"
-		}
-		if err := writeLabeled(w, "  ", propWidth, "Age", ageVal); err != nil {
+		if err := writeLabeled(w, "", len("Encoding"), "Encoding", g.encoding); err != nil {
 			return err
 		}
-		// Omit when still unnamed (private-use, surrogates, reserved, …).
-		if c.Name != "" {
-			if err := writeLabeled(w, "  ", propWidth, "Name", c.Name); err != nil {
+		for i, c := range g.chars {
+			if i > 0 {
+				if _, err := fmt.Fprintln(w); err != nil {
+					return err
+				}
+			}
+			if err := writeCharBlock(w, c, propWidth); err != nil {
 				return err
 			}
 		}
-		if c.Category != "" {
-			if err := writeLabeled(w, "  ", propWidth, "Category", category.Label(c.Category)); err != nil {
-				return err
-			}
-		}
-		if c.Script != "" {
-			if err := writeLabeled(w, "  ", propWidth, "Script", script.Label(c.Script)); err != nil {
-				return err
-			}
-		}
+		wrote = true
 	}
 	total := len(d.Chars)
 	a := aggregateResult{
+		Encoding:   d.Encoding,
+		Encodings:  d.Encodings,
 		Age:        d.Age,
 		Assigned:   d.Assigned,
 		Categories: d.Categories,
@@ -223,10 +352,11 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 	if total > 0 {
 		a.Chars = &total
 	}
-	if a.Age == "" && a.Assigned == nil && len(a.Categories) == 0 && len(a.Scripts) == 0 {
+	if a.Encoding == "" && len(a.Encodings) == 0 && a.Age == "" && a.Assigned == nil &&
+		len(a.Categories) == 0 && len(a.Scripts) == 0 {
 		return nil
 	}
-	if total > 0 {
+	if wrote {
 		if _, err := fmt.Fprintln(w); err != nil {
 			return err
 		}
@@ -327,6 +457,9 @@ func horizontalBar(count, maxCount, width int) string {
 
 func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	var labels []string
+	if a.Encoding != "" || len(a.Encodings) > 0 {
+		labels = append(labels, "Encoding")
+	}
 	if a.Age != "" {
 		labels = append(labels, "Maximum age")
 	}
@@ -334,17 +467,22 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 		labels = append(labels, "Assigned")
 	}
 	width := labelWidth(labels...)
+	wroteBody, err := writeEncodingLines(w, "", width, a.Encoding, a.Encodings)
+	if err != nil {
+		return err
+	}
 	if a.Age != "" {
 		if err := writeLabeled(w, "", width, "Maximum age", a.Age); err != nil {
 			return err
 		}
+		wroteBody = true
 	}
 	if a.Assigned != nil && a.Chars != nil {
 		if err := writeLabeled(w, "", width, "Assigned", fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)); err != nil {
 			return err
 		}
+		wroteBody = true
 	}
-	wroteBody := a.Age != "" || (a.Assigned != nil && a.Chars != nil)
 	if len(a.Categories) > 0 {
 		if wroteBody {
 			if _, err := fmt.Fprintln(w); err != nil {

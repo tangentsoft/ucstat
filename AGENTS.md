@@ -53,7 +53,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 |---------|---------|
 | `cmd/ucstat` | Main binary; detail/aggregate report + tabular/JSON |
 | `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
-| `internal/scan` | UTF-8 rune streaming |
+| `internal/scan` | BOM autodetect + UTF-8/16/32 rune streaming |
 | `internal/age` | Age lookup + MaxAge; codegen |
 | `internal/name` | Name lookup; codegen |
 | `internal/category` | General_Category lookup + histogram; codegen |
