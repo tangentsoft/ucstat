@@ -285,7 +285,7 @@ func charFromRune(r rune) charRecord {
 	if nt, ok := numeric.Type(r); ok {
 		rec.Numeric = nt
 	}
-	if ep := emoji.Props(r); len(ep) > 0 {
+	if ep := emoji.ReportProps(r); len(ep) > 0 {
 		rec.Emoji = ep
 	}
 	if pp := binprop.Props(r); len(pp) > 0 {
@@ -465,6 +465,31 @@ func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
 			return err
 		}
 	}
+	if c.EAW != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Width", eaw.Label(c.EAW)); err != nil {
+			return err
+		}
+	}
+	if c.Bidi != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Bidi", bidi.Label(c.Bidi)); err != nil {
+			return err
+		}
+	}
+	if c.Numeric != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Numeric", numeric.Label(c.Numeric)); err != nil {
+			return err
+		}
+	}
+	if len(c.Emoji) > 0 {
+		if err := writeLabeled(w, "  ", propWidth, "Emoji", propListLabels(c.Emoji, emoji.Label)); err != nil {
+			return err
+		}
+	}
+	if len(c.Props) > 0 {
+		if err := writeLabeled(w, "  ", propWidth, "Props", propListLabels(c.Props, binprop.Label)); err != nil {
+			return err
+		}
+	}
 	if c.NFCQC != "" {
 		if err := writeLabeled(w, "  ", propWidth, "NFC_QC", c.NFCQC); err != nil {
 			return err
@@ -489,7 +514,7 @@ func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
 }
 
 func writeDetailTabular(w io.Writer, d detailResult) error {
-	propWidth := labelWidth("Age", "Name", "Category", "Block", "Script", "NFC_QC", "NFD_QC", "NFKC_QC", "NFKD_QC")
+	propWidth := labelWidth("Age", "Name", "Category", "Block", "Script", "Width", "Bidi", "Numeric", "Emoji", "Props", "NFC_QC", "NFD_QC", "NFKC_QC", "NFKD_QC")
 	multi := len(d.groups) > 1
 	wrote := false
 	for _, g := range d.groups {
@@ -528,9 +553,15 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		Age:        d.Age,
 		Assigned:   d.Assigned,
 		Unassigned: d.Unassigned,
+		Ages:       d.Ages,
 		Categories: d.Categories,
 		Blocks:     d.Blocks,
 		Scripts:    d.Scripts,
+		EAW:        d.EAW,
+		Bidi:       d.Bidi,
+		Numeric:    d.Numeric,
+		Emoji:      d.Emoji,
+		Props:      d.Props,
 		Normalized: d.Normalized,
 		Norm:       d.Norm,
 	}
@@ -538,8 +569,10 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		a.Chars = &total
 	}
 	if a.Encoding == "" && len(a.Encodings) == 0 && a.Age == "" && a.Assigned == nil &&
-		a.Unassigned == nil && len(a.Categories) == 0 && len(a.Blocks) == 0 &&
-		len(a.Scripts) == 0 && a.Normalized == "" && len(a.Norm) == 0 {
+		a.Unassigned == nil && len(a.Ages) == 0 && len(a.Categories) == 0 &&
+		len(a.Blocks) == 0 && len(a.Scripts) == 0 && len(a.EAW) == 0 &&
+		len(a.Bidi) == 0 && len(a.Numeric) == 0 && len(a.Emoji) == 0 &&
+		len(a.Props) == 0 && a.Normalized == "" && len(a.Norm) == 0 {
 		return nil
 	}
 	if wrote {
@@ -639,6 +672,80 @@ func writeScriptHistogram(w io.Writer, scripts map[string]int) error {
 	return writeNamedHistogram(w, "Scripts:", rows)
 }
 
+func writeAgeHistogram(w io.Writer, ages map[string]int) error {
+	if len(ages) == 0 {
+		return nil
+	}
+	entries := age.SortedEntries(ages)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		rows = append(rows, histRow{short: e.Age, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Ages:", rows)
+}
+
+func writeEAWHistogram(w io.Writer, widths map[string]int) error {
+	if len(widths) == 0 {
+		return nil
+	}
+	entries := eaw.SortedEntries(widths)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		long, _ := eaw.Name(e.Width)
+		rows = append(rows, histRow{short: e.Width, long: long, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Widths:", rows)
+}
+
+func writeBidiHistogram(w io.Writer, classes map[string]int) error {
+	if len(classes) == 0 {
+		return nil
+	}
+	entries := bidi.SortedEntries(classes)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		long, _ := bidi.Name(e.Class)
+		rows = append(rows, histRow{short: e.Class, long: long, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Bidi classes:", rows)
+}
+
+func writeNumericHistogram(w io.Writer, types map[string]int) error {
+	if len(types) == 0 {
+		return nil
+	}
+	entries := numeric.SortedEntries(types)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		rows = append(rows, histRow{short: e.Type, long: e.Type, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Numeric types:", rows)
+}
+
+func writeEmojiHistogram(w io.Writer, counts map[string]int) error {
+	if len(counts) == 0 {
+		return nil
+	}
+	entries := emoji.SortedEntries(counts)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		rows = append(rows, histRow{short: e.Prop, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Emoji:", rows)
+}
+
+func writeBinPropHistogram(w io.Writer, counts map[string]int) error {
+	if len(counts) == 0 {
+		return nil
+	}
+	entries := binprop.SortedEntries(counts)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		rows = append(rows, histRow{short: e.Prop, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Properties:", rows)
+}
+
 // horizontalBar returns a left-aligned bar of full-block characters scaled
 // so maxCount maps to width columns. Non-zero counts get at least one block.
 func horizontalBar(count, maxCount, width int) string {
@@ -684,7 +791,11 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 		wroteBody = true
 	}
 	if a.Assigned != nil && a.Chars != nil {
-		if err := writeLabeled(w, "", width, "Assigned", fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)); err != nil {
+		assignedVal := fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)
+		if *a.Assigned == *a.Chars {
+			assignedVal = fmt.Sprintf("%d (all)", *a.Assigned)
+		}
+		if err := writeLabeled(w, "", width, "Assigned", assignedVal); err != nil {
 			return err
 		}
 		wroteBody = true
@@ -697,6 +808,17 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	}
 	if a.Normalized != "" {
 		if err := writeLabeled(w, "", width, "Normalized", a.Normalized); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Ages) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeAgeHistogram(w, a.Ages); err != nil {
 			return err
 		}
 		wroteBody = true
@@ -730,6 +852,61 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 			}
 		}
 		if err := writeScriptHistogram(w, a.Scripts); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.EAW) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeEAWHistogram(w, a.EAW); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Bidi) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeBidiHistogram(w, a.Bidi); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Numeric) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeNumericHistogram(w, a.Numeric); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Emoji) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeEmojiHistogram(w, a.Emoji); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Props) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeBinPropHistogram(w, a.Props); err != nil {
 			return err
 		}
 	}

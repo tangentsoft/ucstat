@@ -50,18 +50,28 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Block: generated `internal/block/tables.go` from UCD Blocks.txt + PropertyValueAliases.txt (none committed)
 - Script: generated `internal/script/tables.go` from UCD Scripts.txt + PropertyValueAliases.txt (none committed)
 - Norm: generated `internal/norm/tables.go` from UCD DerivedNormalizationProps.txt Quick_Check rows (neither committed)
+- EAW: generated `internal/eaw/tables.go` from DerivedEastAsianWidth.txt (neither committed)
+- Bidi: generated `internal/bidi/tables.go` from DerivedBidiClass.txt (neither committed)
+- Numeric: generated `internal/numeric/tables.go` from DerivedNumericType.txt (neither committed)
+- Emoji: generated `internal/emoji/tables.go` from emoji-data.txt (neither committed)
+- Binprop: generated `internal/binprop/tables.go` from PropList.txt + DerivedCoreProperties.txt (none committed)
 
 | Package | Purpose |
 |---------|---------|
 | `cmd/ucstat` | Main binary; detail/aggregate report + tabular/JSON |
 | `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
 | `internal/scan` | BOM autodetect + UTF-8/16/32 rune streaming |
-| `internal/age` | Age lookup + MaxAge; codegen |
+| `internal/age` | Age lookup + MaxAge + age histogram; codegen |
 | `internal/name` | Name lookup; codegen |
 | `internal/category` | General_Category lookup + histogram; codegen |
 | `internal/block` | Block lookup + histogram; codegen |
 | `internal/script` | Script lookup + histogram; codegen |
 | `internal/norm` | Normalization Quick_Check + yes/no/maybe; codegen |
+| `internal/eaw` | East_Asian_Width lookup + histogram; codegen |
+| `internal/bidi` | Bidi_Class lookup + histogram; codegen |
+| `internal/numeric` | Numeric_Type lookup + histogram; codegen |
+| `internal/emoji` | UTS #51 emoji binary props; codegen |
+| `internal/binprop` | Curated PropList / DerivedCoreProperties; codegen |
 | `tools/` | `mkrel` |
 
 ## UCD data cache
@@ -73,6 +83,11 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   - `internal/block/Blocks.txt`, `internal/block/PropertyValueAliases.txt`, `internal/block/tables.go`
   - `internal/script/Scripts.txt`, `internal/script/PropertyValueAliases.txt`, `internal/script/tables.go`
   - `internal/norm/DerivedNormalizationProps.txt`, `internal/norm/tables.go`
+  - `internal/eaw/DerivedEastAsianWidth.txt`, `internal/eaw/tables.go`
+  - `internal/bidi/DerivedBidiClass.txt`, `internal/bidi/tables.go`
+  - `internal/numeric/DerivedNumericType.txt`, `internal/numeric/tables.go`
+  - `internal/emoji/emoji-data.txt`, `internal/emoji/tables.go`
+  - `internal/binprop/PropList.txt`, `internal/binprop/DerivedCoreProperties.txt`, `internal/binprop/tables.go`
 - Covered by `.fossil-settings/ignore-glob` and `clean-glob` via `internal/*/tables.go` and `internal/*/*.txt`
 - Fetch each UCD file only if missing:
   - DerivedAge → `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`
@@ -82,6 +97,12 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   - Scripts → `https://www.unicode.org/Public/UCD/latest/ucd/Scripts.txt`
   - PropertyValueAliases (Block/Script short↔long) → `https://www.unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt`
   - DerivedNormalizationProps → `https://www.unicode.org/Public/UCD/latest/ucd/DerivedNormalizationProps.txt`
+  - DerivedEastAsianWidth → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedEastAsianWidth.txt`
+  - DerivedBidiClass → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedBidiClass.txt`
+  - DerivedNumericType → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedNumericType.txt`
+  - emoji-data → `https://www.unicode.org/Public/UCD/latest/ucd/emoji/emoji-data.txt`
+  - PropList → `https://www.unicode.org/Public/UCD/latest/ucd/PropList.txt`
+  - DerivedCoreProperties → `https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt`
 - Codegen writes each package's `tables.go`
 - `task clean` does **not** delete caches or tables; `fossil clean` removes them
 - Build/test/lint auto-generate missing `tables.go` files

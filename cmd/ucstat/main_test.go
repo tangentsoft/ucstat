@@ -62,7 +62,12 @@ func TestRunOneRuneDetail(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(22)
 	scriptBar := bar(22)
-	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1/1\n Normalized: NFC, NFKC\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	ageBar := bar(30)
+	eawBar := bar(21)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar := bar(20)
+	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n     Width: Ambiguous (A)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: Alphabetic, Cased, Grapheme_Base, ID_Continue, ID_Start, Lowercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1 (all)\n Normalized: NFC, NFKC\n\nAges:\n  1.1  " + ageBar + "  1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n\nWidths:\n  A  Ambiguous  " + eawBar + "  1\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  1\n\nNumeric types:\n  None  None  " + numBar + "  1\n\nProperties:\n  Alphabetic     " + propBar + "  1\n  Cased          " + propBar + "  1\n  Grapheme_Base  " + propBar + "  1\n  ID_Continue    " + propBar + "  1\n  ID_Start       " + propBar + "  1\n  Lowercase      " + propBar + "  1\n  XID_Continue   " + propBar + "  1\n  XID_Start      " + propBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -72,7 +77,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","eaw":"A","bidi":"L","numeric":"None","props":["Alphabetic","Cased","Grapheme_Base","ID_Continue","ID_Start","Lowercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":1,"unassigned":0,"ages":{"1.1":1},"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"eaw":{"A":1},"bidi":{"L":1},"numeric":{"None":1},"props":{"Alphabetic":1,"Cased":1,"Grapheme_Base":1,"ID_Continue":1,"ID_Start":1,"Lowercase":1,"XID_Continue":1,"XID_Start":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json detail:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -88,7 +93,12 @@ func TestRunOneRuneASCII(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(28)
 	scriptBar := bar(22)
-	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n     Block: Basic_Latin (ASCII)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: Y\n   NFKC_QC: Y\n   NFKD_QC: Y\n\n   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 1/1\n Normalized: all\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nBlocks:\n  ASCII  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	ageBar := bar(28)
+	eawBar := bar(23)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar := bar(10)
+	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n     Block: Basic_Latin (ASCII)\n    Script: Latin (Latn)\n     Width: Narrow (Na)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: ASCII_Hex_Digit, Alphabetic, Cased, Changes_When_Casefolded, Grapheme_Base, Hex_Digit, ID_Continue, ID_Start, Uppercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: Y\n   NFKC_QC: Y\n   NFKD_QC: Y\n\n   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 1 (all)\n Normalized: all\n\nAges:\n  ASCII  " + ageBar + "  1\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nBlocks:\n  ASCII  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n\nWidths:\n  Na  Narrow  " + eawBar + "  1\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  1\n\nNumeric types:\n  None  None  " + numBar + "  1\n\nProperties:\n  ASCII_Hex_Digit          " + propBar + "  1\n  Alphabetic               " + propBar + "  1\n  Cased                    " + propBar + "  1\n  Changes_When_Casefolded  " + propBar + "  1\n  Grapheme_Base            " + propBar + "  1\n  Hex_Digit                " + propBar + "  1\n  ID_Continue              " + propBar + "  1\n  ID_Start                 " + propBar + "  1\n  Uppercase                " + propBar + "  1\n  XID_Continue             " + propBar + "  1\n  XID_Start                " + propBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular ASCII detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -104,7 +114,13 @@ func TestRunAggregate(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(17)
 	scriptBar := bar(21)
-	want := "   Encoding: UTF-8\nMaximum age: 2.1\n   Assigned: 2/2\n Normalized: all\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n  Sc  Currency_Symbol   " + catBar + "  1\n\nBlocks:\n  ASCII             " + blockBar + "  1\n  Currency_Symbols  " + blockBar + "  1\n\nScripts:\n  Latn  Latin   " + scriptBar + "  1\n  Zyyy  Common  " + scriptBar + "  1\n"
+	ageBar := bar(28)
+	eawBar := bar(20)
+	bidiBar := bar(10)
+	numBar := bar(23)
+	propBar2 := bar(10)
+	propBar1 := bar(5)
+	want := "   Encoding: UTF-8\nMaximum age: 2.1\n   Assigned: 2 (all)\n Normalized: all\n\nAges:\n  2.1    " + ageBar + "  1\n  ASCII  " + ageBar + "  1\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n  Sc  Currency_Symbol   " + catBar + "  1\n\nBlocks:\n  ASCII             " + blockBar + "  1\n  Currency_Symbols  " + blockBar + "  1\n\nScripts:\n  Latn  Latin   " + scriptBar + "  1\n  Zyyy  Common  " + scriptBar + "  1\n\nWidths:\n  A   Ambiguous  " + eawBar + "  1\n  Na  Narrow     " + eawBar + "  1\n\nBidi classes:\n  ET  European_Terminator  " + bidiBar + "  1\n  L   Left_To_Right        " + bidiBar + "  1\n\nNumeric types:\n  None  None  " + numBar + "  2\n\nProperties:\n  Grapheme_Base            " + propBar2 + "  2\n  ASCII_Hex_Digit          " + propBar1 + "  1\n  Alphabetic               " + propBar1 + "  1\n  Cased                    " + propBar1 + "  1\n  Changes_When_Casefolded  " + propBar1 + "  1\n  Hex_Digit                " + propBar1 + "  1\n  ID_Continue              " + propBar1 + "  1\n  ID_Start                 " + propBar1 + "  1\n  Uppercase                " + propBar1 + "  1\n  XID_Continue             " + propBar1 + "  1\n  XID_Start                " + propBar1 + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular aggregate:\n got %q\nwant %q", out.String(), want)
 	}
@@ -114,7 +130,7 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"encoding":"UTF-8","age":"2.1","assigned":2,"unassigned":0,"chars":2,"categories":{"Lu":1,"Sc":1},"blocks":{"ASCII":1,"Currency_Symbols":1},"scripts":{"Latn":1,"Zyyy":1},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"2.1","assigned":2,"unassigned":0,"chars":2,"ages":{"2.1":1,"ASCII":1},"categories":{"Lu":1,"Sc":1},"blocks":{"ASCII":1,"Currency_Symbols":1},"scripts":{"Latn":1,"Zyyy":1},"eaw":{"A":1,"Na":1},"bidi":{"ET":1,"L":1},"numeric":{"None":2},"props":{"ASCII_Hex_Digit":1,"Alphabetic":1,"Cased":1,"Changes_When_Casefolded":1,"Grapheme_Base":2,"Hex_Digit":1,"ID_Continue":1,"ID_Start":1,"Uppercase":1,"XID_Continue":1,"XID_Start":1},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -126,7 +142,7 @@ func TestRunAggregateASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"encoding":"UTF-8","age":"ASCII","assigned":2,"unassigned":0,"chars":2,"categories":{"Ll":1,"Lu":1},"blocks":{"ASCII":2},"scripts":{"Latn":2},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"ASCII","assigned":2,"unassigned":0,"chars":2,"ages":{"ASCII":2},"categories":{"Ll":1,"Lu":1},"blocks":{"ASCII":2},"scripts":{"Latn":2},"eaw":{"Na":2},"bidi":{"L":2},"numeric":{"None":2},"props":{"ASCII_Hex_Digit":1,"Alphabetic":2,"Cased":2,"Changes_When_Casefolded":1,"Grapheme_Base":2,"Hex_Digit":1,"ID_Continue":2,"ID_Start":2,"Lowercase":1,"Uppercase":1,"XID_Continue":2,"XID_Start":2},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json ASCII aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -142,7 +158,13 @@ func TestRunDetailsFlag(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(22)
 	scriptBar := bar(22)
-	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n     Block: Basic_Latin (ASCII)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: Y\n   NFKC_QC: Y\n   NFKD_QC: Y\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 2/2\n Normalized: NFC, NFKC\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nBlocks:\n  ASCII        " + blockBar + "  1\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  2\n"
+	ageBar := bar(28)
+	eawBar := bar(20)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar2 := bar(10)
+	propBar1 := bar(5)
+	want := "Encoding: UTF-8\nU+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n     Block: Basic_Latin (ASCII)\n    Script: Latin (Latn)\n     Width: Narrow (Na)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: ASCII_Hex_Digit, Alphabetic, Cased, Changes_When_Casefolded, Grapheme_Base, Hex_Digit, ID_Continue, ID_Start, Uppercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: Y\n   NFKC_QC: Y\n   NFKD_QC: Y\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n     Width: Ambiguous (A)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: Alphabetic, Cased, Grapheme_Base, ID_Continue, ID_Start, Lowercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 2 (all)\n Normalized: NFC, NFKC\n\nAges:\n  1.1    " + ageBar + "  1\n  ASCII  " + ageBar + "  1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nBlocks:\n  ASCII        " + blockBar + "  1\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  2\n\nWidths:\n  A   Ambiguous  " + eawBar + "  1\n  Na  Narrow     " + eawBar + "  1\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  2\n\nNumeric types:\n  None  None  " + numBar + "  2\n\nProperties:\n  Alphabetic               " + propBar2 + "  2\n  Cased                    " + propBar2 + "  2\n  Grapheme_Base            " + propBar2 + "  2\n  ID_Continue              " + propBar2 + "  2\n  ID_Start                 " + propBar2 + "  2\n  XID_Continue             " + propBar2 + "  2\n  XID_Start                " + propBar2 + "  2\n  ASCII_Hex_Digit          " + propBar1 + "  1\n  Changes_When_Casefolded  " + propBar1 + "  1\n  Hex_Digit                " + propBar1 + "  1\n  Lowercase                " + propBar1 + "  1\n  Uppercase                " + propBar1 + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular --details:\n got %q\nwant %q", out.String(), want)
 	}
@@ -152,7 +174,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","block":"ASCII","script":"Latn","nfc_qc":"Y","nfd_qc":"Y","nfkc_qc":"Y","nfkd_qc":"Y"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":2,"unassigned":0,"categories":{"Ll":1,"Lu":1},"blocks":{"ASCII":1,"Latin_1_Sup":1},"scripts":{"Latn":2},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","block":"ASCII","script":"Latn","eaw":"Na","bidi":"L","numeric":"None","props":["ASCII_Hex_Digit","Alphabetic","Cased","Changes_When_Casefolded","Grapheme_Base","Hex_Digit","ID_Continue","ID_Start","Uppercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"Y","nfkc_qc":"Y","nfkd_qc":"Y"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","eaw":"A","bidi":"L","numeric":"None","props":["Alphabetic","Cased","Grapheme_Base","ID_Continue","ID_Start","Lowercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":2,"unassigned":0,"ages":{"1.1":1,"ASCII":1},"categories":{"Ll":1,"Lu":1},"blocks":{"ASCII":1,"Latin_1_Sup":1},"scripts":{"Latn":2},"eaw":{"A":1,"Na":1},"bidi":{"L":2},"numeric":{"None":2},"props":{"ASCII_Hex_Digit":1,"Alphabetic":2,"Cased":2,"Changes_When_Casefolded":1,"Grapheme_Base":2,"Hex_Digit":1,"ID_Continue":2,"ID_Start":2,"Lowercase":1,"Uppercase":1,"XID_Continue":2,"XID_Start":2},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json --details:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -171,7 +193,14 @@ func TestRunCategoryBarsScaled(t *testing.T) {
 	ll := bar(3)
 	blockBar := bar(28)
 	scriptBar := bar(22)
-	want := "   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 5/5\n Normalized: all\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n\nBlocks:\n  ASCII  " + blockBar + "  5\n\nScripts:\n  Latn  Latin  " + scriptBar + "  5\n"
+	ageBar := bar(28)
+	eawBar := bar(23)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar5 := bar(10)
+	propBar4 := bar(8)
+	propBar1 := bar(2)
+	want := "   Encoding: UTF-8\nMaximum age: ASCII\n   Assigned: 5 (all)\n Normalized: all\n\nAges:\n  ASCII  " + ageBar + "  5\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n\nBlocks:\n  ASCII  " + blockBar + "  5\n\nScripts:\n  Latn  Latin  " + scriptBar + "  5\n\nWidths:\n  Na  Narrow  " + eawBar + "  5\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  5\n\nNumeric types:\n  None  None  " + numBar + "  5\n\nProperties:\n  ASCII_Hex_Digit          " + propBar5 + "  5\n  Alphabetic               " + propBar5 + "  5\n  Cased                    " + propBar5 + "  5\n  Grapheme_Base            " + propBar5 + "  5\n  Hex_Digit                " + propBar5 + "  5\n  ID_Continue              " + propBar5 + "  5\n  ID_Start                 " + propBar5 + "  5\n  XID_Continue             " + propBar5 + "  5\n  XID_Start                " + propBar5 + "  5\n  Changes_When_Casefolded  " + propBar4 + "  4\n  Uppercase                " + propBar4 + "  4\n  Lowercase                " + propBar1 + "  1\n"
 	if out.String() != want {
 		t.Fatalf("scaled bars:\n got %q\nwant %q", out.String(), want)
 	}
@@ -204,7 +233,12 @@ func TestRunFile(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(22)
 	scriptBar := bar(22)
-	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1/1\n Normalized: NFC, NFKC\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	ageBar := bar(30)
+	eawBar := bar(21)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar := bar(20)
+	want := "Encoding: UTF-8\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n     Width: Ambiguous (A)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: Alphabetic, Cased, Grapheme_Base, ID_Continue, ID_Start, Lowercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-8\nMaximum age: 1.1\n   Assigned: 1 (all)\n Normalized: NFC, NFKC\n\nAges:\n  1.1  " + ageBar + "  1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n\nWidths:\n  A  Ambiguous  " + eawBar + "  1\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  1\n\nNumeric types:\n  None  None  " + numBar + "  1\n\nProperties:\n  Alphabetic     " + propBar + "  1\n  Cased          " + propBar + "  1\n  Grapheme_Base  " + propBar + "  1\n  ID_Continue    " + propBar + "  1\n  ID_Start       " + propBar + "  1\n  Lowercase      " + propBar + "  1\n  XID_Continue   " + propBar + "  1\n  XID_Start      " + propBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("file detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -240,7 +274,12 @@ func TestRunUTF16LEDetail(t *testing.T) {
 	catBar := bar(13)
 	blockBar := bar(22)
 	scriptBar := bar(22)
-	want := "Encoding: UTF-16LE\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-16LE\nMaximum age: 1.1\n   Assigned: 1/1\n Normalized: NFC, NFKC\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
+	ageBar := bar(30)
+	eawBar := bar(21)
+	bidiBar := bar(17)
+	numBar := bar(23)
+	propBar := bar(20)
+	want := "Encoding: UTF-16LE\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n     Block: Latin_1_Supplement (Latin_1_Sup)\n    Script: Latin (Latn)\n     Width: Ambiguous (A)\n      Bidi: Left_To_Right (L)\n   Numeric: None\n     Props: Alphabetic, Cased, Grapheme_Base, ID_Continue, ID_Start, Lowercase, XID_Continue, XID_Start\n    NFC_QC: Y\n    NFD_QC: N\n   NFKC_QC: Y\n   NFKD_QC: N\n\n   Encoding: UTF-16LE\nMaximum age: 1.1\n   Assigned: 1 (all)\n Normalized: NFC, NFKC\n\nAges:\n  1.1  " + ageBar + "  1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nBlocks:\n  Latin_1_Sup  " + blockBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n\nWidths:\n  A  Ambiguous  " + eawBar + "  1\n\nBidi classes:\n  L  Left_To_Right  " + bidiBar + "  1\n\nNumeric types:\n  None  None  " + numBar + "  1\n\nProperties:\n  Alphabetic     " + propBar + "  1\n  Cased          " + propBar + "  1\n  Grapheme_Base  " + propBar + "  1\n  ID_Continue    " + propBar + "  1\n  ID_Start       " + propBar + "  1\n  Lowercase      " + propBar + "  1\n  XID_Continue   " + propBar + "  1\n  XID_Start      " + propBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("UTF-16LE detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -250,7 +289,7 @@ func TestRunUTF16LEDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","eaw":"A","bidi":"L","numeric":"None","props":["Alphabetic","Cased","Grapheme_Base","ID_Continue","ID_Start","Lowercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"ages":{"1.1":1},"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"eaw":{"A":1},"bidi":{"L":1},"numeric":{"None":1},"props":{"Alphabetic":1,"Cased":1,"Grapheme_Base":1,"ID_Continue":1,"ID_Start":1,"Lowercase":1,"XID_Continue":1,"XID_Start":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("UTF-16LE json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -271,7 +310,7 @@ func TestRunEncodingFlagUTF32LE(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-32LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","eaw":"A","bidi":"L","numeric":"None","props":["Alphabetic","Cased","Grapheme_Base","ID_Continue","ID_Start","Lowercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-32LE","age":"1.1","assigned":1,"unassigned":0,"ages":{"1.1":1},"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"eaw":{"A":1},"bidi":{"L":1},"numeric":{"None":1},"props":{"Alphabetic":1,"Cased":1,"Grapheme_Base":1,"ID_Continue":1,"ID_Start":1,"Lowercase":1,"XID_Continue":1,"XID_Start":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("forced UTF-32LE json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -284,7 +323,7 @@ func TestRunEncodingFlagBOMOverride(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","block":"Latin_1_Sup","script":"Latn","eaw":"A","bidi":"L","numeric":"None","props":["Alphabetic","Cased","Grapheme_Base","ID_Continue","ID_Start","Lowercase","XID_Continue","XID_Start"],"nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"ages":{"1.1":1},"categories":{"Ll":1},"blocks":{"Latin_1_Sup":1},"scripts":{"Latn":1},"eaw":{"A":1},"bidi":{"L":1},"numeric":{"None":1},"props":{"Alphabetic":1,"Cased":1,"Grapheme_Base":1,"ID_Continue":1,"ID_Start":1,"Lowercase":1,"XID_Continue":1,"XID_Start":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("BOM override json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -417,5 +456,55 @@ func TestRunMultiFileEncodings(t *testing.T) {
 	}
 	if strings.Contains(gotJSON, `"encoding":`) {
 		t.Fatalf("unanimous encoding key should be absent, got %s", gotJSON)
+	}
+}
+
+func TestRunEmojiClasses(t *testing.T) {
+	withChartWidth(t, 40)
+	var out bytes.Buffer
+	// ASCII keycap bases must not leak into the emoji report.
+	code := run([]string{"--json"}, strings.NewReader("01#*"), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got := out.String()
+	if strings.Contains(got, `"emoji"`) {
+		t.Fatalf("keycap bases should omit emoji map, got %s", got)
+	}
+
+	out.Reset()
+	// Person (Standalone) + Fitzpatrick (Composed).
+	code = run([]string{"--json"}, strings.NewReader("\U0001F9D1\U0001F3FB"), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got = out.String()
+	if !strings.Contains(got, `"Standalone":1`) || !strings.Contains(got, `"Composed":1`) {
+		t.Fatalf("want Standalone:1 and Composed:1, got %s", got)
+	}
+	if strings.Contains(got, `"Extended_Pictographic"`) || strings.Contains(got, `"Emoji_Presentation"`) {
+		t.Fatalf("pictographic/presentation should not re-count, got %s", got)
+	}
+
+	out.Reset()
+	// ZWJ alone → stray Components.
+	code = run([]string{"--json"}, strings.NewReader("A\u200D"), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got = out.String()
+	if !strings.Contains(got, `"Components":1`) {
+		t.Fatalf("want Components:1 for ZWJ, got %s", got)
+	}
+
+	out.Reset()
+	// © is Emoji in UCD but text-default; must not count as Standalone.
+	code = run([]string{"--json"}, strings.NewReader("©🤓"), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got = out.String()
+	if !strings.Contains(got, `"Standalone":1`) {
+		t.Fatalf("want only the presentation emoji as Standalone, got %s", got)
 	}
 }

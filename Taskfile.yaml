@@ -47,6 +47,11 @@ tasks:
       - test -f internal/block/tables.go
       - test -f internal/script/tables.go
       - test -f internal/norm/tables.go
+      - test -f internal/eaw/tables.go
+      - test -f internal/bidi/tables.go
+      - test -f internal/numeric/tables.go
+      - test -f internal/emoji/tables.go
+      - test -f internal/binprop/tables.go
     cmds:
       - task: generate
 
@@ -60,6 +65,11 @@ tasks:
       - internal/block/*.go
       - internal/script/*.go
       - internal/norm/*.go
+      - internal/eaw/*.go
+      - internal/bidi/*.go
+      - internal/numeric/*.go
+      - internal/emoji/*.go
+      - internal/binprop/*.go
       - internal/scan/**/*.go
       - internal/version/**/*.go
       - go.mod
@@ -87,7 +97,7 @@ tasks:
       - golangci-lint run
 
   generate:
-    desc: Refresh Age/Name/Category/Block/Script/Norm tables from UCD caches (fetch if missing)
+    desc: Refresh UCD tables from caches (fetch if missing)
     cmds:
       - go generate ./internal/age/...
       - go generate ./internal/name/...
@@ -95,6 +105,11 @@ tasks:
       - go generate ./internal/block/...
       - go generate ./internal/script/...
       - go generate ./internal/norm/...
+      - go generate ./internal/eaw/...
+      - go generate ./internal/bidi/...
+      - go generate ./internal/numeric/...
+      - go generate ./internal/emoji/...
+      - go generate ./internal/binprop/...
 
   install:
     desc: Build a native release binary and install it in a sensible PATH location

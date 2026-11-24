@@ -11,10 +11,15 @@ import (
 	"testing"
 
 	"ucstat/internal/age"
+	"ucstat/internal/binprop"
+	"ucstat/internal/bidi"
 	"ucstat/internal/block"
 	"ucstat/internal/category"
+	"ucstat/internal/eaw"
+	"ucstat/internal/emoji"
 	"ucstat/internal/name"
 	"ucstat/internal/norm"
+	"ucstat/internal/numeric"
 	"ucstat/internal/script"
 )
 
@@ -32,6 +37,11 @@ func TestUnicodeVersionsAgree(t *testing.T) {
 		{"block", block.UnicodeVersion},
 		{"script", script.UnicodeVersion},
 		{"norm", norm.UnicodeVersion},
+		{"eaw", eaw.UnicodeVersion},
+		{"bidi", bidi.UnicodeVersion},
+		{"numeric", numeric.UnicodeVersion},
+		{"emoji", emoji.UnicodeVersion},
+		{"binprop", binprop.UnicodeVersion},
 	}
 	canon := pkgs[0].ver
 	var bad []string

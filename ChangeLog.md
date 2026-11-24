@@ -2,6 +2,11 @@
 
 ## Version 0.2.0 — 2026-11-xx
 
+-   Added age histogram plus width (East_Asian_Width), bidi class, numeric
+    type, emoji, and curated binary property reporting (detail fields plus
+    aggregate histograms; JSON keys `eaw`, `bidi`, `numeric`, `emoji`,
+    `props`, and `ages`).
+
 -   For input text that is ASCII-only, reporting it as such rather than
     overclaim it as Unicode 1.1.
 
@@ -29,10 +34,15 @@
     single character is given as input, reporting:
 
     -   age
+    -   bidi class
     -   block
     -   category
+    -   width (East_Asian_Width)
+    -   emoji binaries (when any)
     -   name
     -   normalization
+    -   numeric type
+    -   curated binary properties (when any)
     -   script
 
 -   Give `--json` for structured statistics instead of the default
