@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"ucstat/internal/age"
+	"ucstat/internal/block"
 	"ucstat/internal/category"
 	"ucstat/internal/name"
 	"ucstat/internal/norm"
@@ -42,6 +43,7 @@ type charRecord struct {
 	Age      string `json:"age,omitempty"`
 	Name     string `json:"name,omitempty"`
 	Category string `json:"category,omitempty"`
+	Block    string `json:"block,omitempty"`
 	Script   string `json:"script,omitempty"`
 	NFCQC    string `json:"nfc_qc,omitempty"`
 	NFDQC    string `json:"nfd_qc,omitempty"`
@@ -68,6 +70,7 @@ type detailResult struct {
 	Assigned    *int              `json:"assigned,omitempty"`
 	Unassigned  *int              `json:"unassigned,omitempty"`
 	Categories  map[string]int    `json:"categories,omitempty"`
+	Blocks      map[string]int    `json:"blocks,omitempty"`
 	Scripts     map[string]int    `json:"scripts,omitempty"`
 	Normalized  string            `json:"normalized,omitempty"`
 	Norm        map[string]string `json:"norm,omitempty"`
@@ -85,6 +88,7 @@ type aggregateResult struct {
 	Unassigned  *int              `json:"unassigned,omitempty"`
 	Chars       *int              `json:"chars,omitempty"`
 	Categories  map[string]int    `json:"categories,omitempty"`
+	Blocks      map[string]int    `json:"blocks,omitempty"`
 	Scripts     map[string]int    `json:"scripts,omitempty"`
 	Normalized  string            `json:"normalized,omitempty"`
 	Norm        map[string]string `json:"norm,omitempty"`
@@ -158,6 +162,14 @@ func observeCategories(runes []rune) map[string]int {
 	return h.Map()
 }
 
+func observeBlocks(runes []rune) map[string]int {
+	var h block.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
 func observeScripts(runes []rune) map[string]int {
 	var h script.Hist
 	for _, r := range runes {
@@ -187,6 +199,9 @@ func charFromRune(r rune) charRecord {
 	}
 	if cat, ok := category.Category(r); ok {
 		rec.Category = cat
+	}
+	if blk, ok := block.Block(r); ok {
+		rec.Block = blk
 	}
 	if sc, ok := script.Script(r); ok {
 		rec.Script = sc
@@ -228,6 +243,7 @@ func buildDetail(sources []inputSource, m *age.Max) detailResult {
 	}
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
+	out.Blocks = observeBlocks(runes)
 	out.Scripts = observeScripts(runes)
 	out.Normalized, out.Norm = observeNorm(runes)
 	return out
@@ -254,6 +270,7 @@ func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 	}
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
+	out.Blocks = observeBlocks(runes)
 	out.Scripts = observeScripts(runes)
 	out.Normalized, out.Norm = observeNorm(runes)
 	return out
@@ -330,6 +347,11 @@ func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
 			return err
 		}
 	}
+	if c.Block != "" {
+		if err := writeLabeled(w, "  ", propWidth, "Block", block.Label(c.Block)); err != nil {
+			return err
+		}
+	}
 	if c.Script != "" {
 		if err := writeLabeled(w, "  ", propWidth, "Script", script.Label(c.Script)); err != nil {
 			return err
@@ -359,7 +381,7 @@ func writeCharBlock(w io.Writer, c charRecord, propWidth int) error {
 }
 
 func writeDetailTabular(w io.Writer, d detailResult) error {
-	propWidth := labelWidth("Age", "Name", "Category", "Script", "NFC_QC", "NFD_QC", "NFKC_QC", "NFKD_QC")
+	propWidth := labelWidth("Age", "Name", "Category", "Block", "Script", "NFC_QC", "NFD_QC", "NFKC_QC", "NFKD_QC")
 	multi := len(d.groups) > 1
 	wrote := false
 	for _, g := range d.groups {
@@ -399,6 +421,7 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		Assigned:   d.Assigned,
 		Unassigned: d.Unassigned,
 		Categories: d.Categories,
+		Blocks:     d.Blocks,
 		Scripts:    d.Scripts,
 		Normalized: d.Normalized,
 		Norm:       d.Norm,
@@ -407,8 +430,8 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		a.Chars = &total
 	}
 	if a.Encoding == "" && len(a.Encodings) == 0 && a.Age == "" && a.Assigned == nil &&
-		a.Unassigned == nil && len(a.Categories) == 0 && len(a.Scripts) == 0 &&
-		a.Normalized == "" && len(a.Norm) == 0 {
+		a.Unassigned == nil && len(a.Categories) == 0 && len(a.Blocks) == 0 &&
+		len(a.Scripts) == 0 && a.Normalized == "" && len(a.Norm) == 0 {
 		return nil
 	}
 	if wrote {
@@ -479,6 +502,20 @@ func writeCategoryHistogram(w io.Writer, cats map[string]int) error {
 		rows = append(rows, histRow{short: e.Category, long: long, count: e.Count})
 	}
 	return writeNamedHistogram(w, "Categories:", rows)
+}
+
+func writeBlockHistogram(w io.Writer, blocks map[string]int) error {
+	if len(blocks) == 0 {
+		return nil
+	}
+	entries := block.SortedEntries(blocks)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		// Abbreviated Block aliases are already descriptive enough for
+		// a terminal chart; skip the long-name column.
+		rows = append(rows, histRow{short: e.Block, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Blocks:", rows)
 }
 
 func writeScriptHistogram(w io.Writer, scripts map[string]int) error {
@@ -563,6 +600,17 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 			}
 		}
 		if err := writeCategoryHistogram(w, a.Categories); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Blocks) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeBlockHistogram(w, a.Blocks); err != nil {
 			return err
 		}
 		wroteBody = true

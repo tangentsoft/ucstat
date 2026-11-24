@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"ucstat/internal/age"
+	"ucstat/internal/block"
 	"ucstat/internal/category"
 	"ucstat/internal/name"
 	"ucstat/internal/norm"
@@ -28,6 +29,7 @@ func TestUnicodeVersionsAgree(t *testing.T) {
 		{"age", age.UnicodeVersion},
 		{"name", name.UnicodeVersion},
 		{"category", category.UnicodeVersion},
+		{"block", block.UnicodeVersion},
 		{"script", script.UnicodeVersion},
 		{"norm", norm.UnicodeVersion},
 	}

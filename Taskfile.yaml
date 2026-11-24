@@ -44,6 +44,7 @@ tasks:
       - test -f internal/age/tables.go
       - test -f internal/name/tables.go
       - test -f internal/category/tables.go
+      - test -f internal/block/tables.go
       - test -f internal/script/tables.go
       - test -f internal/norm/tables.go
     cmds:
@@ -56,6 +57,7 @@ tasks:
       - internal/age/*.go
       - internal/name/*.go
       - internal/category/*.go
+      - internal/block/*.go
       - internal/script/*.go
       - internal/norm/*.go
       - internal/scan/**/*.go
@@ -85,11 +87,12 @@ tasks:
       - golangci-lint run
 
   generate:
-    desc: Refresh Age/Name/Category/Script/Norm tables from UCD caches (fetch if missing)
+    desc: Refresh Age/Name/Category/Block/Script/Norm tables from UCD caches (fetch if missing)
     cmds:
       - go generate ./internal/age/...
       - go generate ./internal/name/...
       - go generate ./internal/category/...
+      - go generate ./internal/block/...
       - go generate ./internal/script/...
       - go generate ./internal/norm/...
 

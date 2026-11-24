@@ -1,29 +1,17 @@
 # Change Log
 
-## Unreleased
-
--   JSON reports now include a per-form `norm` map (`nfc`/`nfd`/`nfkc`/
-    `nfkd` → `yes`/`no`/`maybe`) alongside the collapsed `normalized`
-    label.
-
--   Aggregate and detail reports expose an explicit `unassigned` count
-    (JSON always; tabular when the count is non-zero).
-
--   Detail-mode names cover ISO C1 controls (U+0080–U+009F) via
-    NameAliases, and prefer formal Name_Alias corrections over defective
-    character names.
-
-
-## Version 0.2.0
+## Version 0.2.0 — 2026-11-xx
 
 -   For input text that is ASCII-only, reporting it as such rather than
     overclaim it as Unicode 1.1.
 
--   Added Unicode and ASCII character name reporting.
+-   Added Unicode and ASCII name reporting.
 
--   Added character general category reporting.
+-   Added block reporting (detail field + aggregate histogram).
 
--   Added character script reporting.
+-   Added general category reporting.
+
+-   Added script reporting.
 
 -   Added normalization reporting: NFC/NFD/NFKC/NFKD.
 
@@ -41,6 +29,7 @@
     single character is given as input, reporting:
 
     -   age
+    -   block
     -   category
     -   name
     -   normalization
@@ -55,7 +44,16 @@
     input that makes use of unassigned code points, by the built-in
     Unicode rules.
 
+-   Added normalization info to JSON reports.
 
-## Version 0.1.0
+-   JSON reports always have an explicit `unassigned` count.
+
+    (The default tabular form showed this when the value was nonzero,
+    but the prior release left it out of the JSON form entirely.)
+
+-   Detail-mode names cover ISO C1 controls (U+0080–U+009F) as well now.
+
+
+## Version 0.1.0 — 2026-11-24
 
 Initial release.
