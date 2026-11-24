@@ -1,10 +1,66 @@
 # ucstat: Report Unicode text statistics
 
-This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds.
+This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds:
 
-The initial version of this tool reports only the **maximum Unicode age** for the input text, being the oldest edition of the Unicode Standard that can represent every assigned code point in the input.
+*   **Age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. Plain ASCII input is reported properly, not mischaracterized as Unicode 1.1 even though, technically, it _**is**_ a subset.
 
-Further statistics may follow: categories, scripts, encodings, normalization, names, and so on.
+*   **[Block][blk]**, **[Category][cat]**, **[Script][scr]**, emoji, width ([East_Asian_Width][eaw]), bidi class, and numeric type charts as horizontal histograms, scaled to the terminal’s width.
+
+*   **Count** of total characters seen, plus separate reporting on those able to be decoded under the [UCD] version baked in at build time, including a count of unassigned code points when any appear.
+
+*   **Encoding** when detected from a leading BOM(^BOMs are not counted as input characters.)
+
+*   **[Normalization][nrm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; pure ASCII is both NFC _and_ NFD by this definition, as is text uncomplicated by decomposable characters. [JSON] output also includes a per-form `norm` map (`yes`/`no`/`maybe`).
+
+[Details mode](#details) adds per-character reporting along those same lines.
+
+[JSON]: #json
+
+[blk]: https://www.unicode.org/reports/tr44/#Block
+[cat]: https://www.unicode.org/reports/tr44/#General_Category
+[eaw]: https://www.unicode.org/reports/tr11/
+[nrm]: https://www.unicode.org/reports/tr15/#Detecting_Normalization_Forms
+[scr]: https://www.unicode.org/reports/tr24/
+[UCD]: https://www.unicode.org/ucd/
+[unf]: https://en.wikipedia.org/wiki/Unicode_equivalence#Normalization
+
+## Flags
+
+### --details
+
+If you give the program a single character…
+
+```sh
+echo -n 'a' | ucstat
+```
+
+…it reports more details about that character than are given in the default output mode. Each classification given in aggregate output is given per-character in this mode. Give the `--details` flag to do this for every input character.
+
+Aggregate statistics continue to be reported in this mode.
+
+### --encoding
+
+Force the input encoding when there is no BOM.(^When a BOM is present and `--encoding` names a different encoding, `ucstat` warns, then takes the BOM as authoritative for that data stream. This condition is easiest to trigger when giving multiple inputs, which is why `ucstat` prefers the per-input BOM check.) Accepted names are:
+
+* `UTF-8`
+* `UTF-16LE`
+* `UTF-16BE`
+* `UTF-32LE`
+* `UTF-32BE`
+
+Hyphens and case are flexible. Bare `UTF-16`/`UTF-32` are rejected as ambiguous.
+
+```sh
+iconv -f utf8 -t utf-32le < README.md | ucstat --encoding=utf-32le
+```
+
+### --json
+
+This switches the default human-readable tabular output mode to give the same data in JSON form, for automated consumption.
+
+Warnings and errors are on stderr to allow redirection of this without worry over intermixing those with the result data.
+
+Combine this with `--details` to include an array of per-character information in the report. The `total` value is no longer given separately, but is implied by the count of the `chars` array, which is an integer count in aggregate mode.
 
 ## Downloads
 
@@ -17,7 +73,7 @@ We push release images to [Quay] to allow direct runs, without manually download
 
 ```sh
 $ podman run --rm -i quay.io/tangent/ucstat --version
-v0.1.0
+v0.2.0 (Unicode 18.0.0)
 ```
 
 [build]: #build
@@ -48,13 +104,11 @@ task test       # run built-in self-test suite
 
 ### Cached Data
 
-To avoid abusing the Unicode data providers, that last command does not remove the [UCD] master data files or the generated Go version of these. To force a refresh, use `fossil clean` (both are on `clean-glob`) and build again so that the next build re-pulls the master data sources and re-generates the Go version from it.
+To avoid abusing the Unicode data providers, `task`/`make clean` does not remove the [UCD] master data files or the generated Go version of these. To force a refresh, use `fossil clean` and build again so that the next build re-pulls and starts afresh.
 
 We choose not to commit these files to the code repository because we do not wish to pin this program to a specific version of Unicode. We rely on each builder to pull the current UCD files at build time. From that point forward, the local copies serve as long-lived caches; Unicode rarely updates more than once a year. “Outdated” binaries are likely good enough for local purposes until you start seeing `unassigned code point` warnings for text you know is legal Unicode.
 
-Release binaries use the current Unicode standard in effect at the time; 18.0.0 at the moment.
-
-[UCD]: https://www.unicode.org/ucd/
+The `--version` flag reports the current Unicode standard in effect at build time, whence comes all the [UCD] data built into the binary.
 
 ### Versioning
 
@@ -62,12 +116,12 @@ Day-to-day work is done on Fossil `trunk`, with branches used when a feature nee
 
 ```shell
 $ task && ./ucstat --version
-trunk branch post-v0.0.0 [01199fd46d] 2026-11-24T12:02:22Z
+trunk branch post-v0.0.0 [01199fd46d] 2026-11-24T12:02:22Z (Unicode 18.0.0)
 $ cd ../release && fossil up && task && ./ucstat --version
-v0.1.0
+v0.2.0 (Unicode 18.0.0)
 ```
 
-## Related work
+## Related Work
 
 The [aaronland/go-ucd][go-ucd] package has a similar purpose, with a CLI program making related reports. I would have liked to use that instead of building this, but I failed at the first hurdle: my immediate need was reporting the maximum age of a given body of Unicode text, which it does not do, despite having glommed the UCD namespace unto itself. Should it not present _everything_ in [UCD], then, including a report on code point age?
 

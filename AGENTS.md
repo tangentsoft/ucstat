@@ -6,9 +6,9 @@
 task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
-task generate       # Refresh Age tables (fetch DerivedAge.txt if missing)
+task generate       # Refresh Age/Name/Category/Block/Script/Norm tables (fetch UCD caches if missing)
 task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
-task clean          # Remove binary; keep DerivedAge.txt and tables.go
+task clean          # Remove binary; keep UCD caches and tables.go
 make test           # Same as task test
 make install        # Same as task install
 ```
@@ -33,7 +33,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - **RELEASE_VERSION**: On `release` branch, prefer `v*` tag on current
   checkin, else `VERSION`.
 - **LDFLAGS**: `PriorVersion` + `Branch`; on release also `Version` for
-  clean `vX.Y.Z` from `--version`.
+  clean `vX.Y.Z (Unicode N.M.P)` from `--version`.
 - **Go**: `go 1.24` in `go.mod`. Use a newer Go only if something
   mission-critical requires it.
 - **Lint**: `task lint` → `golangci-lint run`.
@@ -45,23 +45,67 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - CLI: `github.com/jessevdk/go-flags` (`--help` from struct tags)
 - Logging: `log/slog` + `github.com/Marlliton/slogpretty` on TTY stderr
 - Age: generated `internal/age/tables.go` from UCD DerivedAge.txt (neither file is committed)
+- Name: generated `internal/name/tables.go` from UCD DerivedName.txt (neither file is committed)
+- Category: generated `internal/category/tables.go` from UCD DerivedGeneralCategory.txt (neither file is committed)
+- Block: generated `internal/block/tables.go` from UCD Blocks.txt + PropertyValueAliases.txt (none committed)
+- Script: generated `internal/script/tables.go` from UCD Scripts.txt + PropertyValueAliases.txt (none committed)
+- Norm: generated `internal/norm/tables.go` from UCD DerivedNormalizationProps.txt Quick_Check rows (neither committed)
+- EAW: generated `internal/eaw/tables.go` from DerivedEastAsianWidth.txt (neither committed)
+- Bidi: generated `internal/bidi/tables.go` from DerivedBidiClass.txt (neither committed)
+- Numeric: generated `internal/numeric/tables.go` from DerivedNumericType.txt (neither committed)
+- Emoji: generated `internal/emoji/tables.go` from emoji-data.txt (neither committed)
+- Binprop: generated `internal/binprop/tables.go` from PropList.txt + DerivedCoreProperties.txt (none committed)
 
 | Package | Purpose |
 |---------|---------|
-| `cmd/ucstat` | Main binary |
+| `cmd/ucstat` | Main binary; detail/aggregate report + tabular/JSON |
 | `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
-| `internal/scan` | UTF-8 rune streaming |
-| `internal/age` | Age lookup + MaxAge; codegen |
+| `internal/scan` | BOM autodetect + UTF-8/16/32 rune streaming |
+| `internal/age` | Age lookup + MaxAge + age histogram; codegen |
+| `internal/name` | Name lookup; codegen |
+| `internal/category` | General_Category lookup + histogram; codegen |
+| `internal/block` | Block lookup + histogram; codegen |
+| `internal/script` | Script lookup + histogram; codegen |
+| `internal/norm` | Normalization Quick_Check + yes/no/maybe; codegen |
+| `internal/eaw` | East_Asian_Width lookup + histogram; codegen |
+| `internal/bidi` | Bidi_Class lookup + histogram; codegen |
+| `internal/numeric` | Numeric_Type lookup + histogram; codegen |
+| `internal/emoji` | UTS #51 emoji binary props; codegen |
+| `internal/binprop` | Curated PropList / DerivedCoreProperties; codegen |
 | `tools/` | `mkrel` |
 
-## Age data cache
+## UCD data cache
 
-- Paths (never commit): `internal/age/DerivedAge.txt`, `internal/age/tables.go`
-- Listed in `.fossil-settings/ignore-glob` and `clean-glob`
-- Fetch DerivedAge only if missing from
-  `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`; codegen writes `tables.go`
-- `task clean` does **not** delete either; `fossil clean` removes both
-- Build/test/lint auto-generate `tables.go` when missing
+- Paths (never commit):
+  - `internal/age/DerivedAge.txt`, `internal/age/tables.go`
+  - `internal/name/DerivedName.txt`, `internal/name/tables.go`
+  - `internal/category/DerivedGeneralCategory.txt`, `internal/category/tables.go`
+  - `internal/block/Blocks.txt`, `internal/block/PropertyValueAliases.txt`, `internal/block/tables.go`
+  - `internal/script/Scripts.txt`, `internal/script/PropertyValueAliases.txt`, `internal/script/tables.go`
+  - `internal/norm/DerivedNormalizationProps.txt`, `internal/norm/tables.go`
+  - `internal/eaw/DerivedEastAsianWidth.txt`, `internal/eaw/tables.go`
+  - `internal/bidi/DerivedBidiClass.txt`, `internal/bidi/tables.go`
+  - `internal/numeric/DerivedNumericType.txt`, `internal/numeric/tables.go`
+  - `internal/emoji/emoji-data.txt`, `internal/emoji/tables.go`
+  - `internal/binprop/PropList.txt`, `internal/binprop/DerivedCoreProperties.txt`, `internal/binprop/tables.go`
+- Covered by `.fossil-settings/ignore-glob` and `clean-glob` via `internal/*/tables.go` and `internal/*/*.txt`
+- Fetch each UCD file only if missing:
+  - DerivedAge → `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`
+  - DerivedName → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedName.txt`
+  - DerivedGeneralCategory → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedGeneralCategory.txt`
+  - Blocks → `https://www.unicode.org/Public/UCD/latest/ucd/Blocks.txt`
+  - Scripts → `https://www.unicode.org/Public/UCD/latest/ucd/Scripts.txt`
+  - PropertyValueAliases (Block/Script short↔long) → `https://www.unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt`
+  - DerivedNormalizationProps → `https://www.unicode.org/Public/UCD/latest/ucd/DerivedNormalizationProps.txt`
+  - DerivedEastAsianWidth → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedEastAsianWidth.txt`
+  - DerivedBidiClass → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedBidiClass.txt`
+  - DerivedNumericType → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedNumericType.txt`
+  - emoji-data → `https://www.unicode.org/Public/UCD/latest/ucd/emoji/emoji-data.txt`
+  - PropList → `https://www.unicode.org/Public/UCD/latest/ucd/PropList.txt`
+  - DerivedCoreProperties → `https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt`
+- Codegen writes each package's `tables.go`
+- `task clean` does **not** delete caches or tables; `fossil clean` removes them
+- Build/test/lint auto-generate missing `tables.go` files
 
 ## Version control
 
@@ -71,8 +115,10 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   branch `release`. Never `fossil update release` inside the trunk tree
   (or the reverse).
 - Release tags are bare `vX.Y.Z`.
-- `ucstat --version` on release builds is clean `vX.Y.Z`. On trunk it is
-  `trunk branch post-v…`. `mkrel` always strips (`-s -w`) and embeds
+- `ucstat --version` on release builds is `vX.Y.Z (Unicode N.M.P)`
+  (UCD edition from `age.UnicodeVersion`). On trunk it is
+  `trunk branch post-v… (Unicode N.M.P)`. Mixed package `UnicodeVersion`
+  values fail tests. `mkrel` always strips (`-s -w`) and embeds
   `Version` only when the Fossil branch is `release` (`OMIT_VERSION=1`
   forces omit).
 
@@ -94,7 +140,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - MIT license (`LICENSE.md`)
 - Prefer `AGENTS.md` over Cursor-specific rule files unless a feature
   requires the latter
-- Do not abuse the Unicode.org URL: cache DerivedAge and tables.go locally
+- Do not abuse the Unicode.org URL: cache UCD files and tables.go locally
 - Do not remap `HOME` into the checkout when running `go`. Taskfile and
   `tools/mkrel` bounce a checkout-scoped `HOME` back to the account home so
   Go telemetry stays out of the tree (`GOTELEMETRY` is non-settable). Prefer

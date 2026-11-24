@@ -1,5 +1,5 @@
 ucstat
 *.exe
-internal/age/DerivedAge.txt
-internal/age/tables.go
+internal/*/tables.go
+internal/*/*.txt
 dist/*

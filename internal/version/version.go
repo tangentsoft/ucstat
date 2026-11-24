@@ -9,6 +9,8 @@ package version
 
 import (
 	"runtime/debug"
+
+	"ucstat/internal/age"
 )
 
 // Version is set at link time for clean SemVer --version output
@@ -33,20 +35,21 @@ var CommitTime string
 
 // BinaryBuildVersion returns the version string for the binary.
 // When Version is set (release branch / published artifact), the result
-// is "v" plus Version alone. Otherwise --version adds the branch,
-// post-v plus the prior release, the checkin ID, and the checkout time
-// when each is available. Callers that embed the string elsewhere may
+// is "v" plus Version. Otherwise --version adds the branch, post-v plus
+// the prior release, the checkin ID, and the checkout time when each is
+// available. Every form appends the baked-in UCD edition
+// (age.UnicodeVersion). Callers that embed the string elsewhere may
 // pass includeCommit false.
 func BinaryBuildVersion(includeCommit bool) string {
 	if Version != "" {
-		return "v" + Version
+		return withUnicode("v" + Version)
 	}
 	v := "UNKNOWN"
 	if Branch != "" {
 		v = Branch + " branch"
 	}
 	if !includeCommit {
-		return v
+		return withUnicode(v)
 	}
 	if PriorVersion != "" {
 		v += " post-v" + PriorVersion
@@ -58,7 +61,11 @@ func BinaryBuildVersion(includeCommit bool) string {
 			v += " " + when
 		}
 	}
-	return v
+	return withUnicode(v)
+}
+
+func withUnicode(v string) string {
+	return v + " (Unicode " + age.UnicodeVersion + ")"
 }
 
 func commitStamp() (rev, when string) {

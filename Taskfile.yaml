@@ -9,7 +9,7 @@ env:
 vars:
   ACCOUNT_HOME_UNIX:
     sh: 'eval printf %s "~${USER:-$(id -un)}"'
-  VERSION: 0.1.0
+  VERSION: 0.2.0
   EXTRA_LDFLAGS: ''
   BRANCH:
     sh: fossil branch current 2>/dev/null || echo REPO-DB-LOCKED
@@ -38,10 +38,20 @@ tasks:
       - ucstat
 
   ensure-tables:
-    desc: Generate internal/age/tables.go if missing
+    desc: Generate UCD tables.go files if missing
     internal: true
     status:
       - test -f internal/age/tables.go
+      - test -f internal/name/tables.go
+      - test -f internal/category/tables.go
+      - test -f internal/block/tables.go
+      - test -f internal/script/tables.go
+      - test -f internal/norm/tables.go
+      - test -f internal/eaw/tables.go
+      - test -f internal/bidi/tables.go
+      - test -f internal/numeric/tables.go
+      - test -f internal/emoji/tables.go
+      - test -f internal/binprop/tables.go
     cmds:
       - task: generate
 
@@ -50,6 +60,16 @@ tasks:
     sources:
       - cmd/**/*.go
       - internal/age/*.go
+      - internal/name/*.go
+      - internal/category/*.go
+      - internal/block/*.go
+      - internal/script/*.go
+      - internal/norm/*.go
+      - internal/eaw/*.go
+      - internal/bidi/*.go
+      - internal/numeric/*.go
+      - internal/emoji/*.go
+      - internal/binprop/*.go
       - internal/scan/**/*.go
       - internal/version/**/*.go
       - go.mod
@@ -77,9 +97,19 @@ tasks:
       - golangci-lint run
 
   generate:
-    desc: Refresh Age tables from DerivedAge.txt (fetch if missing)
+    desc: Refresh UCD tables from caches (fetch if missing)
     cmds:
       - go generate ./internal/age/...
+      - go generate ./internal/name/...
+      - go generate ./internal/category/...
+      - go generate ./internal/block/...
+      - go generate ./internal/script/...
+      - go generate ./internal/norm/...
+      - go generate ./internal/eaw/...
+      - go generate ./internal/bidi/...
+      - go generate ./internal/numeric/...
+      - go generate ./internal/emoji/...
+      - go generate ./internal/binprop/...
 
   install:
     desc: Build a native release binary and install it in a sensible PATH location
@@ -135,5 +165,7 @@ tasks:
 
   release:
     desc: 'Cut a release: merge trunk into ../release, tag, farm artifacts there.'
+    deps:
+      - test
     cmds:
       - TAG={{.VERSION}} ./tools/mkrel

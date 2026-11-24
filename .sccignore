@@ -1,0 +1,3 @@
+# UCD caches and codegen — not project-authored source
+internal/*/tables.go
+internal/*/*.txt
