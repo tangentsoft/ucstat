@@ -6,7 +6,7 @@
 task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
-task generate       # Refresh Age/Name tables (fetch UCD caches if missing)
+task generate       # Refresh Age/Name/Category tables (fetch UCD caches if missing)
 task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
 task clean          # Remove binary; keep UCD caches and tables.go
 make test           # Same as task test
@@ -46,6 +46,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Logging: `log/slog` + `github.com/Marlliton/slogpretty` on TTY stderr
 - Age: generated `internal/age/tables.go` from UCD DerivedAge.txt (neither file is committed)
 - Name: generated `internal/name/tables.go` from UCD DerivedName.txt (neither file is committed)
+- Category: generated `internal/category/tables.go` from UCD DerivedGeneralCategory.txt (neither file is committed)
 
 | Package | Purpose |
 |---------|---------|
@@ -54,6 +55,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 | `internal/scan` | UTF-8 rune streaming |
 | `internal/age` | Age lookup + MaxAge; codegen |
 | `internal/name` | Name lookup; codegen |
+| `internal/category` | General_Category lookup + histogram; codegen |
 | `tools/` | `mkrel` |
 
 ## UCD data cache
@@ -61,10 +63,12 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Paths (never commit):
   - `internal/age/DerivedAge.txt`, `internal/age/tables.go`
   - `internal/name/DerivedName.txt`, `internal/name/tables.go`
+  - `internal/category/DerivedGeneralCategory.txt`, `internal/category/tables.go`
 - Listed in `.fossil-settings/ignore-glob` and `clean-glob`
 - Fetch each UCD file only if missing:
   - DerivedAge → `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`
   - DerivedName → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedName.txt`
+  - DerivedGeneralCategory → `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedGeneralCategory.txt`
 - Codegen writes each package's `tables.go`
 - `task clean` does **not** delete caches or tables; `fossil clean` removes them
 - Build/test/lint auto-generate missing `tables.go` files

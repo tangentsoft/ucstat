@@ -4,4 +4,6 @@ internal/age/DerivedAge.txt
 internal/age/tables.go
 internal/name/DerivedName.txt
 internal/name/tables.go
+internal/category/DerivedGeneralCategory.txt
+internal/category/tables.go
 dist/*

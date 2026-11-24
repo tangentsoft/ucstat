@@ -8,10 +8,15 @@ The tool reports:
 
 *   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the [UCD] version baked in at build time.
 
-In [details mode](#details) it adds:
+*   **[Category][cat] chart**: a horizontal histogram of the value classes present in the input, scaled to the terminal’s width. It gives the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
-*   **Character names** for each decoded character, including the ASCII control codes(^U+0000–U+001F and DELETE) which [UCD] does not deign to name.
+In [details mode](#details) it adds a per-character…
 
+*   **name**, including the ASCII control codes(^U+0000–U+001F and DELETE) which [UCD] does not deign to name.
+
+*   **[category][cat]** in both long and short forms
+
+[cat]: https://www.unicode.org/reports/tr44/#General_Category
 [UCD]: https://www.unicode.org/ucd/
 
 ## Flags
@@ -34,7 +39,7 @@ This switches the default human-readable tabular output mode to give the same da
 
 Warnings and errors are on stderr to allow redirection of this without worry over intermixing those with the result data.
 
-Combine this with `--details` to include an array of per-character information in the report.
+Combine this with `--details` to include an array of per-character information in the report. The `total` value is no longer given separately, but is implied by the count of the `chars` array, which is an integer count in aggregate mode.
 
 ## Downloads
 

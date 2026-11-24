@@ -43,7 +43,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) int {
 	parser.LongDescription = "Report statistics about Unicode text from stdin or named files.\n" +
 		"One decoded character (or --details) prints per-character properties\n" +
 		"followed by the aggregate summary; two or more characters print the\n" +
-		"aggregate alone (maximum Unicode Age).\n" +
+		"aggregate alone (maximum Unicode Age, category histogram, …).\n" +
 		"ASCII-only input (no code point above 0x7F) is reported as ASCII.\n" +
 		"Use --json for a single machine-readable document on stdout."
 
@@ -89,7 +89,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) int {
 		return 0
 	}
 
-	a := buildAggregate(&m)
+	a := buildAggregate(runes, &m)
 	if opts.JSON {
 		if err := writeJSON(stdout, a); err != nil {
 			slog.Error(err.Error())
