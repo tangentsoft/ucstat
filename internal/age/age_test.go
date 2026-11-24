@@ -40,6 +40,28 @@ func TestMax(t *testing.T) {
 	}
 }
 
+func TestMaxASCII(t *testing.T) {
+	var m Max
+	for _, r := range []rune{'A', 'z', 0x7F} {
+		m.Observe(r)
+	}
+	if m.Version() != "ASCII" {
+		t.Fatalf("max age: got %q want ASCII", m.Version())
+	}
+	if m.Assigned() != 3 {
+		t.Fatalf("assigned: got %d want 3", m.Assigned())
+	}
+}
+
+func TestMaxLatin1IsUnicode(t *testing.T) {
+	var m Max
+	m.Observe('A')
+	m.Observe(0xA0) // NO-BREAK SPACE; Age 1.1 but > 0x7F
+	if m.Version() != "1.1" {
+		t.Fatalf("max age: got %q want 1.1", m.Version())
+	}
+}
+
 func TestMaxUnassigned(t *testing.T) {
 	var m Max
 	m.Observe(0x0378)

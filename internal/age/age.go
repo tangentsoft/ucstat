@@ -45,11 +45,14 @@ func searchRanges(r rune) int {
 }
 
 // Max tracks the maximum Age among observed assigned code points.
+// ASCII-only input (no assigned code point > 0x7F) reports "ASCII"
+// instead of Unicode Age "1.1".
 type Max struct {
 	ver        string
 	maj, min   int
 	unassigned int
 	assigned   int
+	nonASCII   bool
 }
 
 // Observe records r. Unassigned code points increment Unassigned().
@@ -60,6 +63,10 @@ func (m *Max) Observe(r rune) {
 		return
 	}
 	m.assigned++
+	if r <= 0x7F {
+		return
+	}
+	m.nonASCII = true
 	maj, min, err := parseAge(ver)
 	if err != nil {
 		return
@@ -71,9 +78,17 @@ func (m *Max) Observe(r rune) {
 	}
 }
 
-// Version returns the maximum Age string, or "" if no assigned code
-// points were observed.
-func (m *Max) Version() string { return m.ver }
+// Version returns the maximum Age string, "ASCII" when all assigned
+// code points are ≤ 0x7F, or "" if none were observed.
+func (m *Max) Version() string {
+	if m.assigned == 0 {
+		return ""
+	}
+	if !m.nonASCII {
+		return "ASCII"
+	}
+	return m.ver
+}
 
 // Unassigned returns the number of unassigned code points observed.
 func (m *Max) Unassigned() int { return m.unassigned }

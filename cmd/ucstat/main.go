@@ -40,7 +40,8 @@ func run(args []string) int {
 	parser.ShortDescription = "Unicode text statistics"
 	parser.LongDescription = "Report statistics about Unicode text from stdin or named files.\n" +
 		"By default, prints the maximum Unicode Age among assigned code points\n" +
-		"(the oldest Unicode edition that can represent the input)."
+		"(the oldest Unicode edition that can represent the input).\n" +
+		"ASCII-only input (no code point above 0x7F) is reported as ASCII."
 
 	rest, err := parser.ParseArgs(args)
 	if err != nil {
