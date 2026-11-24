@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  VERSION: 0.0.0
+  VERSION: 0.1.0
   EXTRA_LDFLAGS: ''
   BRANCH:
     sh: fossil branch current 2>/dev/null || echo REPO-DB-LOCKED
