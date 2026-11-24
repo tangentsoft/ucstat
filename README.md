@@ -1,0 +1,78 @@
+# ucstat: Report Unicode text statistics
+
+This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds.
+
+The initial version of this tool reports only the **maximum Unicode age** for the input text, being the oldest edition of the Unicode Standard that can represent every assigned code point in the input.
+
+Further statistics may follow: categories, scripts, encodings, normalization, names, and so on.
+
+## Downloads
+
+Pre-built static binaries are [available here](/uvlist) for direct download.
+
+Our versionless URLs allow pulling the current release without prior knowledge of its version number.(^Those who need a specific version can pull its source code using its [Fossil tag](/taglist) and [build] from that.)
+
+We push release images to [Quay] to allow direct runs, without manually downloading and installing the binary first:
+
+```sh
+$ podman run --rm -i quay.io/tangent/ucstat --version
+v0.1.0
+```
+
+[build]: #build
+[Quay]:  https://quay.io/tangent/ucstat
+
+## Build
+
+Prerequisites:
+
+* [Go](https://go.dev/) 1.24 or newer
+* [Task](https://taskfile.dev/)
+
+Say `task` to build a debug binary, or `task install` to build a release binary and put it in a sensible `PATH` location.
+
+The included `Makefile` is a thin wrapper around the above for those like your humble author, who have `make` grooved bone-deep into their finger memory. 🤓
+
+Other useful top-level targets include:
+
+```shell
+task clean      # remove build products
+task container  # build via Podman; used by release process
+task install    # build native release binary, cp to PATH
+task lint       # check for Go code style problems
+task release    # cut release via tools/mkrel
+task test       # run built-in self-test suite
+```
+
+### Cached Data
+
+To avoid abusing the Unicode data providers, that last command does not remove the [UCD] master data files or the generated Go version of these. To force a refresh, use `fossil clean` (both are on `clean-glob`) and build again so that the next build re-pulls the master data sources and re-generates the Go version from it.
+
+We choose not to commit these files to the code repository because we do not wish to pin this program to a specific version of Unicode. We rely on each builder to pull the current UCD files at build time. From that point forward, the local copies serve as long-lived caches; Unicode rarely updates more than once a year. “Outdated” binaries are likely good enough for local purposes until you start seeing `unassigned code point` warnings for text you know is legal Unicode.
+
+Release binaries use the current Unicode standard in effect at the time; 18.0.0 at the moment.
+
+[UCD]: https://www.unicode.org/ucd/
+
+### Versioning
+
+Day-to-day work is done on Fossil `trunk`, with branches used when a feature needs multiple commits that would destabilize trunk if made there prior to the final merge point. Releases use a sibling checkout `../release` checkout pinned to the `release` branch. This selects the `--version` flag output format:
+
+```shell
+$ task && ./ucstat --version
+trunk branch post-v0.0.0 [01199fd46d] 2026-11-24T12:02:22Z
+$ cd ../release && fossil up && task && ./ucstat --version
+v0.1.0
+```
+
+## Related work
+
+The [aaronland/go-ucd][go-ucd] package has a similar purpose, with a CLI program making related reports. I would have liked to use that instead of building this, but I failed at the first hurdle: my immediate need was reporting the maximum age of a given body of Unicode text, which it does not do, despite having glommed the UCD namespace unto itself. Should it not present _everything_ in [UCD], then, including a report on code point age?
+
+Here’s hoping that author will soon make this project obsolete. 😆
+
+[go-ucd]: https://github.com/aaronland/go-ucd
+
+## License
+
+Copyright © 2026 by Warren Young, released under [the MIT license](LICENSE.md).

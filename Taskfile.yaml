@@ -1,0 +1,122 @@
+version: '3'
+
+vars:
+  VERSION: 0.0.0
+  EXTRA_LDFLAGS: ''
+  BRANCH:
+    sh: fossil branch current 2>/dev/null || echo REPO-DB-LOCKED
+  RELEASE_VERSION:
+    sh: |
+      if [ "{{.BRANCH}}" != "release" ]; then
+        exit 0
+      fi
+      tag=$(fossil tag list current 2>/dev/null | awk '/^v[0-9]/ { print substr($1, 2); exit }')
+      echo "${tag:-{{.VERSION}}}"
+  FOSSIL_INFO:
+    sh: fossil info current 2>/dev/null || echo
+  FOSSIL_HASH_LINE: '{{regexFind "(?m)^hash:.*" .FOSSIL_INFO}}'
+  FOSSIL_HASH_FIELDS:
+    ref: 'splitList " " (regexReplaceAll "[[:space:]]+" (trim (trimPrefix "hash:" .FOSSIL_HASH_LINE)) " ")'
+  COMMIT: '{{if .FOSSIL_HASH_LINE}}{{trunc 10 (index .FOSSIL_HASH_FIELDS 0)}}{{else}}{{.BRANCH}}{{end}}'
+  COMMIT_TIME: '{{if ge (len .FOSSIL_HASH_FIELDS) 3}}{{printf "%sT%sZ" (index .FOSSIL_HASH_FIELDS 1) (index .FOSSIL_HASH_FIELDS 2)}}{{end}}'
+  LDFLAGS: '-X ucstat/internal/version.PriorVersion={{.VERSION}}{{if trim .BRANCH}} -X ucstat/internal/version.Branch={{trim .BRANCH}}{{end}}{{if trim .RELEASE_VERSION}} -X ucstat/internal/version.Version={{trim .RELEASE_VERSION}}{{end}}{{if trim .COMMIT}} -X ucstat/internal/version.Commit={{trim .COMMIT}}{{end}}{{if trim .COMMIT_TIME}} -X ucstat/internal/version.CommitTime={{trim .COMMIT_TIME}}{{end}}'
+
+tasks:
+  build:
+    desc: Build ucstat binary
+    deps:
+      - ensure-tables
+      - ucstat
+
+  ensure-tables:
+    desc: Generate internal/age/tables.go if missing
+    internal: true
+    status:
+      - test -f internal/age/tables.go
+    cmds:
+      - task: generate
+
+  ucstat:
+    desc: Build ucstat binary
+    sources:
+      - cmd/**/*.go
+      - internal/age/*.go
+      - internal/scan/**/*.go
+      - internal/version/**/*.go
+      - go.mod
+      - go.sum
+      - Taskfile.yaml
+    generates:
+      - ucstat
+    vars:
+      UCSTAT_LDFLAGS: '{{.EXTRA_LDFLAGS}}{{.LDFLAGS}}'
+    cmds:
+      - go build -buildvcs=false -ldflags="{{.UCSTAT_LDFLAGS}}" -o ucstat ./cmd/ucstat
+
+  test:
+    desc: Run all tests
+    deps:
+      - ensure-tables
+    cmds:
+      - go test ./...
+
+  lint:
+    desc: Run golangci-lint
+    deps:
+      - ensure-tables
+    cmds:
+      - golangci-lint run
+
+  generate:
+    desc: Refresh Age tables from DerivedAge.txt (fetch if missing)
+    cmds:
+      - go generate ./internal/age/...
+
+  install:
+    desc: Build a native release binary and install it in a sensible PATH location
+    deps:
+      - ensure-tables
+    cmds:
+      - TAG={{.VERSION}} BRANCH={{.BRANCH}} PRIOR={{.VERSION}} COMMIT={{.COMMIT}} COMMIT_TIME={{.COMMIT_TIME}} ./tools/mkrel native
+      - |
+        bin=dist/ucstat
+        if [ -f dist/ucstat.exe ]; then
+          bin=dist/ucstat.exe
+        fi
+        for d in ~/.local/bin ~/bin /usr/local/bin
+        do
+          if [ -w "$d" ]
+          then
+            cp "$bin" "$d/ucstat"
+            chmod 750 "$d/ucstat"
+          fi
+        done
+
+  clean:
+    desc: Remove build products, but keeps Unicode data
+    cmds:
+      - go clean -cache -testcache
+      - rm -f ucstat
+      - rm -f ucstat-*.{zip,tar.xz}
+      - rm -rf dist
+
+  container:
+    desc: Build container image with a pre-release tag
+    cmds:
+      - TAG={{.COMMIT}} BRANCH={{.BRANCH}} PRIOR={{.VERSION}} COMMIT_TIME={{.COMMIT_TIME}} ./tools/mkrel container
+
+  cntlocal:
+    desc: Local-only container build
+    cmds:
+      - |
+        podman build \
+            --build-arg BRANCH="{{.BRANCH}}" \
+            --build-arg COMMIT="{{.COMMIT}}" \
+            --build-arg PRIOR="{{.VERSION}}" \
+            --build-arg COMMIT_TIME="{{.COMMIT_TIME}}" \
+            --tag ucstat .
+
+  release:
+    desc: 'Cut a release: merge trunk into ../release, tag, farm artifacts there.'
+    cmds:
+      - TAG={{.VERSION}} ./tools/mkrel

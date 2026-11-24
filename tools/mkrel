@@ -1,0 +1,124 @@
+#!/bin/bash -e
+# Usage: mkrel                   - full release cutover (from a trunk checkout):
+#                                  update ../release, merge trunk, make test,
+#                                  farm artifacts, fossil ci --tag. Requires TAG.
+#        mkrel farm              - build native + container artifacts in-tree
+#        mkrel container         - build (and optionally push) container image
+#        mkrel native [uv]       - host binary + archive in dist/
+#
+# Simplified relative to rejig (no CGO farm matrix). Env: TAG (or VERSION),
+# BRANCH, PRIOR, COMMIT, COMMIT_TIME, PUSH=1 to push the image.
+set -e
+
+mode=${1:-}
+TAG="${TAG:-$VERSION}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIST="$ROOT/dist"
+image="quay.io/tangent/ucstat"
+
+cd "$ROOT"
+
+branch_now() {
+	fossil branch current 2>/dev/null || true
+}
+
+build_ldflags() {
+	local ver=$1
+	local ld="-s -w"
+	ld="$ld -X ucstat/internal/version.Version=$ver"
+	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
+	[ -n "${BRANCH:-}" ] && ld="$ld -X ucstat/internal/version.Branch=$BRANCH"
+	[ -n "${COMMIT:-}" ] && ld="$ld -X ucstat/internal/version.Commit=$COMMIT"
+	[ -n "${COMMIT_TIME:-}" ] && ld="$ld -X ucstat/internal/version.CommitTime=$COMMIT_TIME"
+	echo "$ld"
+}
+
+native_build() {
+	local ver=${TAG:?TAG required for native build}
+	mkdir -p "$DIST"
+	local goos goarch
+	goos=$(go env GOOS)
+	goarch=$(go env GOARCH)
+	local out="ucstat"
+	[ "$goos" = windows ] && out="ucstat.exe"
+	CGO_ENABLED=0 go build -buildvcs=false -ldflags "$(build_ldflags "$ver")" -o "$DIST/$out" ./cmd/ucstat
+	case "$goos" in
+	linux)
+		( cd "$DIST" && tar cJf "ucstat-linux-$goarch.tar.xz" "$out" )
+		;;
+	darwin)
+		( cd "$DIST" && tar cJf "ucstat-macos-$goarch.tar.xz" "$out" )
+		;;
+	windows)
+		( cd "$DIST" && zip -q "ucstat-windows-$goarch.zip" "$out" )
+		;;
+	esac
+	echo "wrote $DIST/$out"
+}
+
+container_build() {
+	local ver=${TAG:-$COMMIT}
+	local args=(
+		--build-arg "BRANCH=${BRANCH:-$(branch_now)}"
+		--build-arg "COMMIT=${COMMIT:-}"
+		--build-arg "COMMIT_TIME=${COMMIT_TIME:-}"
+		--build-arg "PRIOR=${PRIOR:-${VERSION:-$ver}}"
+		--build-arg "VERSION=${ver}"
+		--tag "$image:${ver}"
+		--tag "$image:latest"
+	)
+	podman build "${args[@]}" "$ROOT"
+	if [ "${PUSH:-0}" = 1 ]; then
+		podman push "$image:${ver}"
+		podman push "$image:latest"
+	fi
+}
+
+cutover() {
+	local ver=${TAG:?TAG required}
+	local rel
+	rel="$(cd "$ROOT/.." && pwd)/release"
+	if [ ! -d "$rel" ]; then
+		echo "mkrel: missing sibling checkout at $rel (fossil open … release)" >&2
+		exit 1
+	fi
+	(
+		cd "$rel"
+		fossil update release
+		fossil merge trunk
+		make test
+		TAG="$ver" PRIOR="$ver" BRANCH=release ./tools/mkrel farm
+		fossil ci -m "Release v$ver" --tag "v$ver" || true
+	)
+}
+
+farm() {
+	local ver=${TAG:?TAG required for farm}
+	native_build
+	container_build
+	if [ "${1:-}" = uv ] || [ "${UV:-0}" = 1 ]; then
+		fossil uv add "$DIST"/ucstat-* 2>/dev/null || true
+	fi
+}
+
+case "$mode" in
+""|cutover)
+	cutover
+	;;
+farm)
+	farm
+	;;
+container)
+	container_build
+	;;
+native)
+	native_build
+	if [ "${2:-}" = uv ]; then
+		fossil uv add "$DIST"/ucstat-* 2>/dev/null || true
+	fi
+	;;
+*)
+	echo "usage: mkrel [farm|container|native [uv]]" >&2
+	exit 2
+	;;
+esac

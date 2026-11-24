@@ -1,0 +1,42 @@
+#!/bin/bash -e
+# Build ucstat for the container's native platform. Used by the
+# Containerfile. Produces a static Linux binary (and optional Windows
+# cross-build without MinGW / CGO).
+
+OUTPUT_DIR="${OUTPUT_DIR:-/artifacts}"
+BIN_DIR="$OUTPUT_DIR/bin"
+mkdir -p "$BIN_DIR"
+
+case "$(uname -m)" in
+x86_64)  GOARCH=amd64 ;;
+aarch64) GOARCH=arm64 ;;
+*)       echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+esac
+
+ldflags="-s -w"
+[ -n "$BRANCH" ]      && ldflags="$ldflags -X ucstat/internal/version.Branch=$BRANCH"
+[ -n "$COMMIT" ]      && ldflags="$ldflags -X ucstat/internal/version.Commit=$COMMIT"
+[ -n "$COMMIT_TIME" ] && ldflags="$ldflags -X ucstat/internal/version.CommitTime=$COMMIT_TIME"
+[ -n "$PRIOR" ]       && ldflags="$ldflags -X ucstat/internal/version.PriorVersion=$PRIOR"
+[ -n "$VERSION" ]     && ldflags="$ldflags -X ucstat/internal/version.Version=$VERSION"
+
+export CGO_ENABLED=0
+export GOOS=linux
+export GOARCH
+
+if [ ! -f internal/age/tables.go ]; then
+	go generate ./internal/age/...
+fi
+
+go build -buildvcs=false -ldflags "$ldflags" -o ucstat ./cmd/ucstat
+cp ucstat "$BIN_DIR/ucstat"
+tar cJf "$OUTPUT_DIR/ucstat-linux-$GOARCH.tar.xz" ucstat
+rm -f ucstat
+
+# Pure-Go Windows cross (best-effort)
+export GOOS=windows
+if go build -buildvcs=false -ldflags "$ldflags" -o ucstat.exe ./cmd/ucstat 2>/dev/null; then
+	cp ucstat.exe "$BIN_DIR/ucstat.exe"
+	zip -q "$OUTPUT_DIR/ucstat-windows-$GOARCH.zip" ucstat.exe
+	rm -f ucstat.exe
+fi

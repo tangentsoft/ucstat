@@ -1,0 +1,82 @@
+# AGENTS.md
+
+## Quick Start
+
+```bash
+task build          # Build ucstat binary
+task test
+task lint           # golangci-lint
+task generate       # Refresh Age tables (fetch DerivedAge.txt if missing)
+task install        # mkrel native + install into ~/.local/bin, ~/bin, and/or /usr/local/bin
+task clean          # Remove binary; keep DerivedAge.txt and tables.go
+make test           # Same as task test
+make install        # Same as task install
+```
+
+Makefile targets are thin shims that delegate to `task`. Prefer `task`
+(Taskfile.dev). Consult https://taskfile.dev/agents when editing
+`Taskfile.yaml`.
+
+## Build System
+
+- **Task (`Taskfile.yaml`)**: Real build system.
+- **VERSION**: Starts at `0.0.0` (PriorVersion / `post-v` watermark). First
+  release bumps to `0.1.0` and tags `v0.1.0`.
+- **BRANCH**: `fossil branch current` (overridable).
+- **RELEASE_VERSION**: On `release` branch, prefer `v*` tag on current
+  checkin, else `VERSION`.
+- **LDFLAGS**: `PriorVersion` + `Branch`; on release also `Version` for
+  clean `vX.Y.Z` from `--version`.
+- **Go**: `go 1.24` in `go.mod`. Use a newer Go only if something
+  mission-critical requires it.
+- **Lint**: `task lint` → `golangci-lint run`.
+
+## Architecture
+
+- Single Go module: `ucstat`
+- Single static binary: `cmd/ucstat` (`CGO_ENABLED=0` for releases)
+- CLI: `github.com/jessevdk/go-flags` (`--help` from struct tags)
+- Logging: `log/slog` + `github.com/Marlliton/slogpretty` on TTY stderr
+- Age: generated `internal/age/tables.go` from UCD DerivedAge.txt (neither file is committed)
+
+| Package | Purpose |
+|---------|---------|
+| `cmd/ucstat` | Main binary |
+| `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
+| `internal/scan` | UTF-8 rune streaming |
+| `internal/age` | Age lookup + MaxAge; codegen |
+| `tools/` | `container-build`, `mkrel` |
+
+## Age data cache
+
+- Paths (never commit): `internal/age/DerivedAge.txt`, `internal/age/tables.go`
+- Listed in `.fossil-settings/ignore-glob` and `clean-glob`
+- Fetch DerivedAge only if missing from
+  `https://www.unicode.org/Public/UNIDATA/DerivedAge.txt`; codegen writes `tables.go`
+- `task clean` does **not** delete either; `fossil clean` removes both
+- Build/test/lint auto-generate `tables.go` when missing
+
+## Version control
+
+- **Fossil** only for this repository. Do not create a `.git` directory.
+- Do **not** `fossil commit` unless the user explicitly asks.
+- Dual checkouts: day-to-day in `trunk/`; sibling `../release` on Fossil
+  branch `release`. Never `fossil update release` inside the trunk tree
+  (or the reverse).
+- Release tags are bare `vX.Y.Z`.
+- `ucstat --version` on release builds is clean `vX.Y.Z`. On trunk it is
+  `trunk branch post-v…`.
+
+## Release / Podman
+
+- `Containerfile`: multi-stage, no CGO apt stack; final stage **`FROM scratch`**
+- Image: `quay.io/tangent/ucstat`
+- Binaries also published via Fossil `/uv`
+- `task install` / `release` / `container` wrap `tools/mkrel` (install = native release build + PATH copy)
+
+## Important Constraints
+
+- MIT license (`LICENSE.md`)
+- Prefer `AGENTS.md` over Cursor-specific rule files unless a feature
+  requires the latter
+- Do not abuse the Unicode.org URL: cache DerivedAge and tables.go locally
