@@ -11,13 +11,15 @@
 
 -   Added character script reporting.
 
--   Autodetect input encoding from a leading BOM (UTF-8, UTF-16 LE/BE,
-    UTF-32 LE/BE); otherwise assume UTF-8. The BOM is stripped and not
-    counted as an input character. Detail mode reports the encoding per
-    input source; aggregate mode reports a single encoding or a per-path
-    map when sources disagree. `--encoding` forces a named encoding for
-    BOM-less streams (e.g. `iconv -t utf-32le`); if a BOM is present and
-    disagrees with `--encoding`, the BOM wins and a warning is issued.
+-   Autodetect input encoding from a leading BOM; else, assume UTF-8.
+
+    The BOM is stripped and not counted as an input character.  Detail
+    mode reports the encoding per input source.  Aggregate mode reports
+    a single encoding or a per-path map when sources disagree.
+
+-   Added the `--encoding` flag to force a named encoding for BOM-less
+    streams like `iconv -t utf-32le`.  If a BOM is present and disagrees
+    with `--encoding`, the BOM wins, and `ucstat` issues a warning.
 
 -   Added per-character `--details` mode, implicitly entered when a
     single character is given as input, reporting:
