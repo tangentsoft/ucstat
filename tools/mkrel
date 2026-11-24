@@ -18,12 +18,14 @@
 # ci --tag (same-name tags override the prior tip). On merge conflict, test
 # failure, or farm failure, the uncommitted merge is left for diagnosis / re-run.
 #
-# Pure-Go (CGO_ENABLED=0): cross-compiles all host triples locally and builds
-# multi-arch images with podman --platform (no remote CGO farm).
+# Pure-Go (CGO_ENABLED=0): cross-compiles all host triples locally; Quay
+# images ADD-unpack dist/ucstat-linux-*.tar.xz into scratch via
+# podman --platform (no remote CGO farm, no in-container compile).
 #
 # Env: TAG (or VERSION), BRANCH, PRIOR, COMMIT, COMMIT_TIME, PLATFORM
 #      (e.g. darwin/amd64); PUSH=0 to skip registry push (default pushes);
-#      UV=0 on platform/native to skip fossil uv add/sync (default publishes).
+#      UV=0 on platform/native to skip fossil uv add/sync (default publishes);
+#      OMIT_VERSION=1 to skip embedding version.Version (prerelease images).
 set -e
 
 mode=${1:-}
@@ -50,12 +52,18 @@ branch_now() {
 build_ldflags() {
 	local ver=$1
 	local ld="-s -w"
-	ld="$ld -X ucstat/internal/version.Version=$ver"
+	if [ "${OMIT_VERSION:-0}" != "1" ]; then
+		ld="$ld -X ucstat/internal/version.Version=$ver"
+	fi
 	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
 	[ -n "${BRANCH:-}" ] && ld="$ld -X ucstat/internal/version.Branch=$BRANCH"
 	[ -n "${COMMIT:-}" ] && ld="$ld -X ucstat/internal/version.Commit=$COMMIT"
 	[ -n "${COMMIT_TIME:-}" ] && ld="$ld -X ucstat/internal/version.CommitTime=$COMMIT_TIME"
 	echo "$ld"
+}
+
+is_semver() {
+	[[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
 binary_version() {
@@ -123,10 +131,12 @@ verify_binary() {
 	local bin=$1 os=$2 want_arch=$3
 	local ver got_arch
 
-	ver=$(binary_version "$bin")
-	if [ "$ver" != "$TAG" ]; then
-		echo "mkrel: binary has version ${ver:-?}, expected $TAG" >&2
-		return 1
+	if is_semver "$TAG"; then
+		ver=$(binary_version "$bin")
+		if [ "$ver" != "$TAG" ]; then
+			echo "mkrel: binary has version ${ver:-?}, expected $TAG" >&2
+			return 1
+		fi
 	fi
 	got_arch=$(binary_arch "$bin" "$os")
 	if [ "$got_arch" != "$want_arch" ]; then
@@ -283,19 +293,37 @@ assemble_container_manifest() {
 
 build_platform_image() {
 	local arch=$1
-	shift
-	echo "mkrel: building linux/$arch container image" >&2
+	local art="$DIST/ucstat-linux-$arch.tar.xz"
+
+	[ -f "$art" ] || {
+		echo "mkrel: missing $art (build linux/$arch archive first)" >&2
+		return 1
+	}
+	echo "mkrel: building linux/$arch container image from $(basename "$art")" >&2
 	podman build \
 		--platform "linux/$arch" \
-		"$@" \
 		--tag "$(arch_tag "$arch")" \
 		"$ROOT"
 	verify_container_image "$(arch_tag "$arch")" "$arch"
 }
 
+ensure_linux_archive() {
+	local arch=$1
+	local art="$DIST/ucstat-linux-$arch.tar.xz"
+
+	mkdir -p "$DIST"
+	if [ -f "$art" ] && verify_dist_artifact "$art" >/dev/null 2>&1; then
+		return 0
+	fi
+	rm -f "$art"
+	(cd "$ROOT" && PLATFORM="linux/$arch" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+		BRANCH="${BRANCH:-}" COMMIT="${COMMIT:-}" COMMIT_TIME="${COMMIT_TIME:-}" \
+		OMIT_VERSION="${OMIT_VERSION:-0}" ./tools/mkrel native)
+}
+
 container() {
 	local style=${1:-release}
-	local build_args=()
+	local a
 
 	[ -n "$TAG" ] || {
 		echo "mkrel: TAG (or VERSION) must be set for container build" >&2
@@ -306,22 +334,22 @@ container() {
 	free_image_tag "$image:${TAG}"
 
 	if [ "$style" = "prerelease" ]; then
-		build_args=(
-			--build-arg "BRANCH=${BRANCH:-$(branch_now)}"
-			--build-arg "COMMIT=${TAG}"
-			--build-arg "PRIOR=${PRIOR:-${VERSION:-}}"
-			--build-arg "COMMIT_TIME=${COMMIT_TIME:-}"
-		)
+		export BRANCH="${BRANCH:-$(branch_now)}"
+		export COMMIT="${COMMIT:-$TAG}"
+		export PRIOR="${PRIOR:-${VERSION:-}}"
+		export OMIT_VERSION=1
 	else
-		build_args=(
-			--build-arg "VERSION=${TAG}"
-			--build-arg "PRIOR=${PRIOR:-$TAG}"
-			--build-arg "BRANCH=release"
-		)
+		export BRANCH="${BRANCH:-release}"
+		export PRIOR="${PRIOR:-$TAG}"
+		export OMIT_VERSION=0
 	fi
 
-	build_platform_image amd64 "${build_args[@]}"
-	build_platform_image arm64 "${build_args[@]}"
+	for a in amd64 arm64; do
+		ensure_linux_archive "$a"
+	done
+
+	build_platform_image amd64
+	build_platform_image arm64
 	assemble_container_manifest
 
 	if [ "${PUSH:-1}" != "0" ]; then
@@ -372,7 +400,8 @@ native_build() {
 		if [ "$ext" = zip ]; then
 			zip -q "$pkg" "$out"
 		else
-			tar cJf "$pkg" "$out"
+			# Avoid macOS AppleDouble ._* members in the archive.
+			COPYFILE_DISABLE=1 tar cJf "$pkg" "$out"
 		fi
 		# Keep a host-native bare binary for task install; drop cross leftovers.
 		if [ "$goos" = "$(go env GOOS)" ] && [ "$goarch" = "$(go env GOARCH)" ]; then
@@ -402,8 +431,6 @@ farm() {
 		exit 1
 	}
 
-	container release
-
 	mkdir -p "$DIST"
 	for o in darwin linux windows; do
 		for a in amd64 arm64; do
@@ -427,17 +454,14 @@ farm() {
 	if [ "${UV:-1}" != "0" ]; then
 		uv_add_dist
 	fi
+
+	container release
 }
 
 platform_build() {
 	local plat=$1
 	local a=${plat#linux/}
 	local tag other_a other_tag other_arch arch_id other_id
-	local build_args=(
-		--build-arg "VERSION=${TAG}"
-		--build-arg "PRIOR=${PRIOR:-$TAG}"
-		--build-arg "BRANCH=release"
-	)
 
 	case "$plat" in
 	linux/amd64 | linux/arm64) ;;
@@ -452,14 +476,14 @@ platform_build() {
 		exit 1
 	}
 
-	build_platform_image "$a" "${build_args[@]}"
-
 	mkdir -p "$DIST"
 	rm -f "$DIST/ucstat-linux-$a.tar.xz" "$DIST/ucstat-windows-$a.zip"
 	(cd "$ROOT" && PLATFORM="linux/$a" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
 		BRANCH="${BRANCH:-release}" ./tools/mkrel native)
 	(cd "$ROOT" && PLATFORM="windows/$a" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
 		BRANCH="${BRANCH:-release}" ./tools/mkrel native)
+
+	build_platform_image "$a"
 
 	tag=$(arch_tag "$a")
 	if [ "${PUSH:-1}" != "0" ]; then
