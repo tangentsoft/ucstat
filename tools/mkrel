@@ -25,7 +25,9 @@
 # Env: TAG (or VERSION), BRANCH, PRIOR, COMMIT, COMMIT_TIME, PLATFORM
 #      (e.g. darwin/amd64); PUSH=0 to skip registry push (default pushes);
 #      UV=0 on platform/native to skip fossil uv add/sync (default publishes);
-#      OMIT_VERSION=1 to skip embedding version.Version (prerelease images).
+#      OMIT_VERSION=1 to force-skip embedding version.Version (prerelease).
+#      Clean vX.Y.Z --version only when BRANCH is release (else post-v form);
+#      if BRANCH is unset, the current Fossil branch is used for that gate.
 set -e
 
 mode=${1:-}
@@ -68,11 +70,13 @@ branch_now() {
 build_ldflags() {
 	local ver=$1
 	local ld="-s -w"
-	if [ "${OMIT_VERSION:-0}" != "1" ]; then
+	local br="${BRANCH:-$(branch_now)}"
+	# Strip always; SemVer Version only on the Fossil release branch.
+	if [ "${OMIT_VERSION:-0}" != "1" ] && [ "$br" = "release" ]; then
 		ld="$ld -X ucstat/internal/version.Version=$ver"
 	fi
 	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
-	[ -n "${BRANCH:-}" ] && ld="$ld -X ucstat/internal/version.Branch=$BRANCH"
+	[ -n "$br" ] && ld="$ld -X ucstat/internal/version.Branch=$br"
 	[ -n "${COMMIT:-}" ] && ld="$ld -X ucstat/internal/version.Commit=$COMMIT"
 	[ -n "${COMMIT_TIME:-}" ] && ld="$ld -X ucstat/internal/version.CommitTime=$COMMIT_TIME"
 	echo "$ld"

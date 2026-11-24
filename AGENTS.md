@@ -7,7 +7,7 @@ task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
 task generate       # Refresh Age tables (fetch DerivedAge.txt if missing)
-task install        # mkrel native + install into ~/.local/bin, ~/bin, and/or /usr/local/bin
+task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
 task clean          # Remove binary; keep DerivedAge.txt and tables.go
 make test           # Same as task test
 make install        # Same as task install
@@ -66,7 +66,9 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   (or the reverse).
 - Release tags are bare `vX.Y.Z`.
 - `ucstat --version` on release builds is clean `vX.Y.Z`. On trunk it is
-  `trunk branch post-v…`.
+  `trunk branch post-v…`. `mkrel` always strips (`-s -w`) and embeds
+  `Version` only when the Fossil branch is `release` (`OMIT_VERSION=1`
+  forces omit).
 
 ## Release / Podman
 
