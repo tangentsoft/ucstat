@@ -18,10 +18,15 @@ import (
 	"unicode/utf8"
 
 	"ucstat/internal/age"
+	"ucstat/internal/binprop"
+	"ucstat/internal/bidi"
 	"ucstat/internal/block"
 	"ucstat/internal/category"
+	"ucstat/internal/eaw"
+	"ucstat/internal/emoji"
 	"ucstat/internal/name"
 	"ucstat/internal/norm"
+	"ucstat/internal/numeric"
 	"ucstat/internal/script"
 )
 
@@ -44,8 +49,13 @@ type charRecord struct {
 	Name     string `json:"name,omitempty"`
 	Category string `json:"category,omitempty"`
 	Block    string `json:"block,omitempty"`
-	Script   string `json:"script,omitempty"`
-	NFCQC    string `json:"nfc_qc,omitempty"`
+	Script   string   `json:"script,omitempty"`
+	EAW      string   `json:"eaw,omitempty"`
+	Bidi     string   `json:"bidi,omitempty"`
+	Numeric  string   `json:"numeric,omitempty"`
+	Emoji    []string `json:"emoji,omitempty"`
+	Props    []string `json:"props,omitempty"`
+	NFCQC    string   `json:"nfc_qc,omitempty"`
 	NFDQC    string `json:"nfd_qc,omitempty"`
 	NFKCQC   string `json:"nfkc_qc,omitempty"`
 	NFKDQC   string `json:"nfkd_qc,omitempty"`
@@ -69,9 +79,15 @@ type detailResult struct {
 	Age         string            `json:"age,omitempty"`
 	Assigned    *int              `json:"assigned,omitempty"`
 	Unassigned  *int              `json:"unassigned,omitempty"`
+	Ages        map[string]int    `json:"ages,omitempty"`
 	Categories  map[string]int    `json:"categories,omitempty"`
 	Blocks      map[string]int    `json:"blocks,omitempty"`
 	Scripts     map[string]int    `json:"scripts,omitempty"`
+	EAW         map[string]int    `json:"eaw,omitempty"`
+	Bidi        map[string]int    `json:"bidi,omitempty"`
+	Numeric     map[string]int    `json:"numeric,omitempty"`
+	Emoji       map[string]int    `json:"emoji,omitempty"`
+	Props       map[string]int    `json:"props,omitempty"`
 	Normalized  string            `json:"normalized,omitempty"`
 	Norm        map[string]string `json:"norm,omitempty"`
 	groups      []detailGroup
@@ -87,9 +103,15 @@ type aggregateResult struct {
 	Assigned    *int              `json:"assigned,omitempty"`
 	Unassigned  *int              `json:"unassigned,omitempty"`
 	Chars       *int              `json:"chars,omitempty"`
+	Ages        map[string]int    `json:"ages,omitempty"`
 	Categories  map[string]int    `json:"categories,omitempty"`
 	Blocks      map[string]int    `json:"blocks,omitempty"`
 	Scripts     map[string]int    `json:"scripts,omitempty"`
+	EAW         map[string]int    `json:"eaw,omitempty"`
+	Bidi        map[string]int    `json:"bidi,omitempty"`
+	Numeric     map[string]int    `json:"numeric,omitempty"`
+	Emoji       map[string]int    `json:"emoji,omitempty"`
+	Props       map[string]int    `json:"props,omitempty"`
 	Normalized  string            `json:"normalized,omitempty"`
 	Norm        map[string]string `json:"norm,omitempty"`
 }
@@ -178,6 +200,54 @@ func observeScripts(runes []rune) map[string]int {
 	return h.Map()
 }
 
+func observeAges(runes []rune) map[string]int {
+	var h age.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
+func observeEAW(runes []rune) map[string]int {
+	var h eaw.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
+func observeBidi(runes []rune) map[string]int {
+	var h bidi.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
+func observeNumeric(runes []rune) map[string]int {
+	var h numeric.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
+func observeEmoji(runes []rune) map[string]int {
+	var h emoji.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
+func observeBinProps(runes []rune) map[string]int {
+	var h binprop.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
 func observeNorm(runes []rune) (label string, forms map[string]string) {
 	var s norm.Summary
 	for _, r := range runes {
@@ -205,6 +275,21 @@ func charFromRune(r rune) charRecord {
 	}
 	if sc, ok := script.Script(r); ok {
 		rec.Script = sc
+	}
+	if w, ok := eaw.Width(r); ok {
+		rec.EAW = w
+	}
+	if bc, ok := bidi.Class(r); ok {
+		rec.Bidi = bc
+	}
+	if nt, ok := numeric.Type(r); ok {
+		rec.Numeric = nt
+	}
+	if ep := emoji.Props(r); len(ep) > 0 {
+		rec.Emoji = ep
+	}
+	if pp := binprop.Props(r); len(pp) > 0 {
+		rec.Props = pp
 	}
 	if c, ok := norm.All(r); ok {
 		rec.NFCQC = string(c.NFC)
@@ -242,9 +327,15 @@ func buildDetail(sources []inputSource, m *age.Max) detailResult {
 		out.Age = ver
 	}
 	runes := allRunes(sources)
+	out.Ages = observeAges(runes)
 	out.Categories = observeCategories(runes)
 	out.Blocks = observeBlocks(runes)
 	out.Scripts = observeScripts(runes)
+	out.EAW = observeEAW(runes)
+	out.Bidi = observeBidi(runes)
+	out.Numeric = observeNumeric(runes)
+	out.Emoji = observeEmoji(runes)
+	out.Props = observeBinProps(runes)
 	out.Normalized, out.Norm = observeNorm(runes)
 	return out
 }
@@ -269,11 +360,28 @@ func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 		out.Age = ver
 	}
 	runes := allRunes(sources)
+	out.Ages = observeAges(runes)
 	out.Categories = observeCategories(runes)
 	out.Blocks = observeBlocks(runes)
 	out.Scripts = observeScripts(runes)
+	out.EAW = observeEAW(runes)
+	out.Bidi = observeBidi(runes)
+	out.Numeric = observeNumeric(runes)
+	out.Emoji = observeEmoji(runes)
+	out.Props = observeBinProps(runes)
 	out.Normalized, out.Norm = observeNorm(runes)
 	return out
+}
+
+func propListLabels(props []string, label func(string) string) string {
+	if len(props) == 0 {
+		return ""
+	}
+	parts := make([]string, len(props))
+	for i, p := range props {
+		parts[i] = label(p)
+	}
+	return strings.Join(parts, ", ")
 }
 
 func labelWidth(labels ...string) int {

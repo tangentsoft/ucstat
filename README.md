@@ -107,7 +107,7 @@ To avoid abusing the Unicode data providers, `task`/`make clean` does not remove
 
 We choose not to commit these files to the code repository because we do not wish to pin this program to a specific version of Unicode. We rely on each builder to pull the current UCD files at build time. From that point forward, the local copies serve as long-lived caches; Unicode rarely updates more than once a year. “Outdated” binaries are likely good enough for local purposes until you start seeing `unassigned code point` warnings for text you know is legal Unicode.
 
-Release binaries use the current Unicode standard in effect at the time; 18.0.0 at the moment.
+The `--version` flag reports the current Unicode standard in effect at build time, whence comes all the [UCD] data built into the binary.
 
 ### Versioning
 
