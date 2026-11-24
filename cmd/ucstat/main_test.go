@@ -13,9 +13,11 @@ import (
 	"testing"
 )
 
-// Fixed width so category bar charts are deterministic in tests.
-// Leader for "Ll  Lowercase_Letter  " is 2+2+2+16+2=24; count tip "  1"
-// is 3 → barMax = 40-24-3 = 13 when long names are present.
+// Fixed width so category/script bar charts are deterministic in tests.
+// Category leader for "Ll  Lowercase_Letter  " is 2+2+2+16+2=24; count tip
+// "  1" is 3 → barMax = 40-24-3 = 13 when long names are present.
+// Script leader for "Latn  Latin  " is 2+4+2+5+2=15 → barMax = 40-15-3 = 22;
+// with Common (6) as longest, leader 16 → barMax = 21.
 func withChartWidth(t *testing.T, cols int) {
 	t.Helper()
 	prev := outputColumns
@@ -51,8 +53,9 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	bar := strings.Repeat("█", 13)
-	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + bar + "  1\n"
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 22)
+	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -62,7 +65,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll"}],"age":"1.1","assigned":1,"categories":{"Ll":1}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json detail:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -75,8 +78,9 @@ func TestRunOneRuneASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	bar := strings.Repeat("█", 13)
-	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n\nMaximum age: ASCII\n   Assigned: 1/1\n\nCategories:\n  Lu  Uppercase_Letter  " + bar + "  1\n"
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 22)
+	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\nMaximum age: ASCII\n   Assigned: 1/1\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular ASCII detail:\n got %q\nwant %q", out.String(), want)
 	}
@@ -89,8 +93,9 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	bar := strings.Repeat("█", 13)
-	want := "Maximum age: 2.1\n   Assigned: 2/2\n\nCategories:\n  Lu  Uppercase_Letter  " + bar + "  1\n  Sc  Currency_Symbol   " + bar + "  1\n"
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 21)
+	want := "Maximum age: 2.1\n   Assigned: 2/2\n\nCategories:\n  Lu  Uppercase_Letter  " + catBar + "  1\n  Sc  Currency_Symbol   " + catBar + "  1\n\nScripts:\n  Latn  Latin   " + scriptBar + "  1\n  Zyyy  Common  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("tabular aggregate:\n got %q\nwant %q", out.String(), want)
 	}
@@ -100,7 +105,7 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"age":"2.1","assigned":2,"chars":2,"categories":{"Lu":1,"Sc":1}}` + "\n"
+	wantJSON := `{"age":"2.1","assigned":2,"chars":2,"categories":{"Lu":1,"Sc":1},"scripts":{"Latn":1,"Zyyy":1}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -112,7 +117,7 @@ func TestRunAggregateASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"age":"ASCII","assigned":2,"chars":2,"categories":{"Ll":1,"Lu":1}}` + "\n"
+	wantJSON := `{"age":"ASCII","assigned":2,"chars":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json ASCII aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -125,8 +130,9 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	bar := strings.Repeat("█", 13)
-	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n\nMaximum age: 1.1\n   Assigned: 2/2\n\nCategories:\n  Ll  Lowercase_Letter  " + bar + "  1\n  Lu  Uppercase_Letter  " + bar + "  1\n"
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 22)
+	want := "U+0041 'A'\n       Age: ASCII\n      Name: LATIN CAPITAL LETTER A\n  Category: Uppercase_Letter (Lu)\n    Script: Latin (Latn)\n\nU+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 2/2\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n  Lu  Uppercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  2\n"
 	if out.String() != want {
 		t.Fatalf("tabular --details:\n got %q\nwant %q", out.String(), want)
 	}
@@ -136,7 +142,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll"}],"age":"1.1","assigned":2,"categories":{"Ll":1,"Lu":1}}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","script":"Latn"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn"}],"age":"1.1","assigned":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json --details:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -145,6 +151,7 @@ func TestRunDetailsFlag(t *testing.T) {
 func TestRunCategoryBarsScaled(t *testing.T) {
 	withChartWidth(t, 40)
 	// AAAAa → Lu:4 Ll:1; max bar 13; Ll gets round(1*13/4)=3
+	// Scripts: all Latn → single bar of 22
 	var out bytes.Buffer
 	code := run([]string{}, strings.NewReader("AAAAa"), &out)
 	if code != 0 {
@@ -152,7 +159,8 @@ func TestRunCategoryBarsScaled(t *testing.T) {
 	}
 	lu := strings.Repeat("█", 13)
 	ll := strings.Repeat("█", 3)
-	want := "Maximum age: ASCII\n   Assigned: 5/5\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n"
+	scriptBar := strings.Repeat("█", 22)
+	want := "Maximum age: ASCII\n   Assigned: 5/5\n\nCategories:\n  Lu  Uppercase_Letter  " + lu + "  4\n  Ll  Lowercase_Letter  " + ll + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  5\n"
 	if out.String() != want {
 		t.Fatalf("scaled bars:\n got %q\nwant %q", out.String(), want)
 	}
@@ -182,8 +190,9 @@ func TestRunFile(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	bar := strings.Repeat("█", 13)
-	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + bar + "  1\n"
+	catBar := strings.Repeat("█", 13)
+	scriptBar := strings.Repeat("█", 22)
+	want := "U+00E9 'é'\n       Age: 1.1\n      Name: LATIN SMALL LETTER E WITH ACUTE\n  Category: Lowercase_Letter (Ll)\n    Script: Latin (Latn)\n\nMaximum age: 1.1\n   Assigned: 1/1\n\nCategories:\n  Ll  Lowercase_Letter  " + catBar + "  1\n\nScripts:\n  Latn  Latin  " + scriptBar + "  1\n"
 	if out.String() != want {
 		t.Fatalf("file detail:\n got %q\nwant %q", out.String(), want)
 	}

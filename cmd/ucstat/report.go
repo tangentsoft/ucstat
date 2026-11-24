@@ -19,6 +19,7 @@ import (
 	"ucstat/internal/age"
 	"ucstat/internal/category"
 	"ucstat/internal/name"
+	"ucstat/internal/script"
 )
 
 // outputColumns is the usable terminal width for tabular charts.
@@ -32,6 +33,7 @@ type charRecord struct {
 	Age      string `json:"age,omitempty"`
 	Name     string `json:"name,omitempty"`
 	Category string `json:"category,omitempty"`
+	Script   string `json:"script,omitempty"`
 }
 
 // detailResult is the JSON/tabular payload for per-character output,
@@ -43,6 +45,7 @@ type detailResult struct {
 	Age        string         `json:"age,omitempty"`
 	Assigned   *int           `json:"assigned,omitempty"`
 	Categories map[string]int `json:"categories,omitempty"`
+	Scripts    map[string]int `json:"scripts,omitempty"`
 }
 
 // aggregateResult is the JSON/tabular payload for summary output.
@@ -53,6 +56,7 @@ type aggregateResult struct {
 	Assigned   *int           `json:"assigned,omitempty"`
 	Chars      *int           `json:"chars,omitempty"`
 	Categories map[string]int `json:"categories,omitempty"`
+	Scripts    map[string]int `json:"scripts,omitempty"`
 }
 
 func ageLabel(r rune) (string, bool) {
@@ -89,6 +93,14 @@ func observeCategories(runes []rune) map[string]int {
 	return h.Map()
 }
 
+func observeScripts(runes []rune) map[string]int {
+	var h script.Hist
+	for _, r := range runes {
+		h.Observe(r)
+	}
+	return h.Map()
+}
+
 func buildDetail(runes []rune, m *age.Max) detailResult {
 	chars := make([]charRecord, 0, len(runes))
 	for _, r := range runes {
@@ -105,6 +117,9 @@ func buildDetail(runes []rune, m *age.Max) detailResult {
 		if cat, ok := category.Category(r); ok {
 			rec.Category = cat
 		}
+		if sc, ok := script.Script(r); ok {
+			rec.Script = sc
+		}
 		chars = append(chars, rec)
 	}
 	out := detailResult{Chars: chars}
@@ -117,6 +132,7 @@ func buildDetail(runes []rune, m *age.Max) detailResult {
 		out.Age = ver
 	}
 	out.Categories = observeCategories(runes)
+	out.Scripts = observeScripts(runes)
 	return out
 }
 
@@ -135,6 +151,7 @@ func buildAggregate(runes []rune, m *age.Max) aggregateResult {
 		out.Age = ver
 	}
 	out.Categories = observeCategories(runes)
+	out.Scripts = observeScripts(runes)
 	return out
 }
 
@@ -156,7 +173,7 @@ func writeLabeled(w io.Writer, prefix string, width int, label, value string) er
 }
 
 func writeDetailTabular(w io.Writer, d detailResult) error {
-	propWidth := labelWidth("Age", "Name", "Category")
+	propWidth := labelWidth("Age", "Name", "Category", "Script")
 	for i, c := range d.Chars {
 		if i > 0 {
 			if _, err := fmt.Fprintln(w); err != nil {
@@ -190,17 +207,23 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 				return err
 			}
 		}
+		if c.Script != "" {
+			if err := writeLabeled(w, "  ", propWidth, "Script", script.Label(c.Script)); err != nil {
+				return err
+			}
+		}
 	}
 	total := len(d.Chars)
 	a := aggregateResult{
 		Age:        d.Age,
 		Assigned:   d.Assigned,
 		Categories: d.Categories,
+		Scripts:    d.Scripts,
 	}
 	if total > 0 {
 		a.Chars = &total
 	}
-	if a.Age == "" && a.Assigned == nil && len(a.Categories) == 0 {
+	if a.Age == "" && a.Assigned == nil && len(a.Categories) == 0 && len(a.Scripts) == 0 {
 		return nil
 	}
 	if total > 0 {
@@ -211,28 +234,25 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 	return writeAggregateTabular(w, a)
 }
 
-func writeCategoryHistogram(w io.Writer, cats map[string]int) error {
-	if len(cats) == 0 {
+type histRow struct {
+	short, long string
+	count       int
+}
+
+func writeNamedHistogram(w io.Writer, title string, rows []histRow) error {
+	if len(rows) == 0 {
 		return nil
 	}
-	entries := category.SortedEntries(cats)
-	type row struct {
-		short, long string
-		count       int
-	}
-	rows := make([]row, 0, len(entries))
 	shortW, longW, maxCount := 0, 0, 0
-	for _, e := range entries {
-		long, _ := category.Name(e.Category)
-		rows = append(rows, row{short: e.Category, long: long, count: e.Count})
-		if n := len(e.Category); n > shortW {
+	for _, r := range rows {
+		if n := len(r.short); n > shortW {
 			shortW = n
 		}
-		if n := len(long); n > longW {
+		if n := len(r.long); n > longW {
 			longW = n
 		}
-		if e.Count > maxCount {
-			maxCount = e.Count
+		if r.count > maxCount {
+			maxCount = r.count
 		}
 	}
 	// Leader: "  short  long  " then bar then "  NNN"
@@ -245,7 +265,7 @@ func writeCategoryHistogram(w io.Writer, cats map[string]int) error {
 	if barMax < 1 {
 		barMax = 1
 	}
-	if _, err := fmt.Fprintln(w, "Categories:"); err != nil {
+	if _, err := fmt.Fprintln(w, title); err != nil {
 		return err
 	}
 	for _, r := range rows {
@@ -261,6 +281,32 @@ func writeCategoryHistogram(w io.Writer, cats map[string]int) error {
 		}
 	}
 	return nil
+}
+
+func writeCategoryHistogram(w io.Writer, cats map[string]int) error {
+	if len(cats) == 0 {
+		return nil
+	}
+	entries := category.SortedEntries(cats)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		long, _ := category.Name(e.Category)
+		rows = append(rows, histRow{short: e.Category, long: long, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Categories:", rows)
+}
+
+func writeScriptHistogram(w io.Writer, scripts map[string]int) error {
+	if len(scripts) == 0 {
+		return nil
+	}
+	entries := script.SortedEntries(scripts)
+	rows := make([]histRow, 0, len(entries))
+	for _, e := range entries {
+		long, _ := script.Name(e.Script)
+		rows = append(rows, histRow{short: e.Script, long: long, count: e.Count})
+	}
+	return writeNamedHistogram(w, "Scripts:", rows)
 }
 
 // horizontalBar returns a left-aligned bar of full-block characters scaled
@@ -298,13 +344,25 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 			return err
 		}
 	}
+	wroteBody := a.Age != "" || (a.Assigned != nil && a.Chars != nil)
 	if len(a.Categories) > 0 {
-		if a.Age != "" || (a.Assigned != nil && a.Chars != nil) {
+		if wroteBody {
 			if _, err := fmt.Fprintln(w); err != nil {
 				return err
 			}
 		}
 		if err := writeCategoryHistogram(w, a.Categories); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if len(a.Scripts) > 0 {
+		if wroteBody {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := writeScriptHistogram(w, a.Scripts); err != nil {
 			return err
 		}
 	}

@@ -1,8 +1,6 @@
 # ucstat: Report Unicode text statistics
 
-This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds.
-
-The tool reports:
+This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds:
 
 *   **Maximum Unicode age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
 
@@ -10,13 +8,17 @@ The tool reports:
 
 *   **[Category][cat] chart**: a horizontal histogram of the value classes present in the input, scaled to the terminal’s width. It gives the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
+*   **[Script][scr] chart**: same style of histogram reporting which human writing systems were found in the input.
+
 In [details mode](#details) it adds a per-character…
 
+*   **age**, naming the standard where that single code point was first assigned
 *   **name**, including the ASCII control codes(^U+0000–U+001F and DELETE) which [UCD] does not deign to name.
-
 *   **[category][cat]** in both long and short forms
+*   **[script][scr]** in both long and short forms
 
 [cat]: https://www.unicode.org/reports/tr44/#General_Category
+[scr]: https://www.unicode.org/reports/tr24/
 [UCD]: https://www.unicode.org/ucd/
 
 ## Flags

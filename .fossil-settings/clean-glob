@@ -6,4 +6,7 @@ internal/name/DerivedName.txt
 internal/name/tables.go
 internal/category/DerivedGeneralCategory.txt
 internal/category/tables.go
+internal/script/Scripts.txt
+internal/script/PropertyValueAliases.txt
+internal/script/tables.go
 dist/*
