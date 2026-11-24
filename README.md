@@ -4,7 +4,7 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 *   **Age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. Plain ASCII input is reported properly, not mischaracterized as Unicode 1.1 even though, technically, it _**is**_ a subset.
 
-*   **[Block][blk]**, **[Category][cat]**, **[Script][scr]**, emoji, [width][eaw], bidi class, and numeric type charts as horizontal histograms, scaled to the terminal’s width.
+*   **[Block][blk]**, **[category][cat]**, **[script][scr]**, emoji, [width][eaw], bidi class, and numeric type charts as horizontal histograms, scaled to the terminal’s width.
 
 *   **Count** of total characters seen, plus separate reporting on those able to be decoded under the [UCD] version baked in at build time, including a count of unassigned code points when any appear.
 
