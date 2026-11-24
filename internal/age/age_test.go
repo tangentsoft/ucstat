@@ -97,3 +97,15 @@ func TestMaxUnassigned(t *testing.T) {
 		t.Fatalf("unassigned: got %d want 1", m.Unassigned())
 	}
 }
+
+func TestMaxMixedAssignedUnassigned(t *testing.T) {
+	var m Max
+	m.Observe('A')
+	m.Observe(0x0378)
+	if m.Assigned() != 1 || m.Unassigned() != 1 {
+		t.Fatalf("assigned=%d unassigned=%d want 1/1", m.Assigned(), m.Unassigned())
+	}
+	if m.Version() != "ASCII" {
+		t.Fatalf("max age: got %q want ASCII", m.Version())
+	}
+}
