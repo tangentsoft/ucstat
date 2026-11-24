@@ -15,7 +15,8 @@ make install        # Same as task install
 
 Makefile targets are thin shims that delegate to `task`. Prefer `task`
 (Taskfile.dev). Consult https://taskfile.dev/agents when editing
-`Taskfile.yaml`.
+`Taskfile.yaml`. `.taskrc.yml` enables `ENV_PRECEDENCE` so the Taskfile
+`HOME` bounce can override a remapped shell `HOME`.
 
 ## Build System
 
@@ -86,3 +87,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Prefer `AGENTS.md` over Cursor-specific rule files unless a feature
   requires the latter
 - Do not abuse the Unicode.org URL: cache DerivedAge and tables.go locally
+- Do not remap `HOME` into the checkout when running `go`. Taskfile and
+  `tools/mkrel` bounce a checkout-scoped `HOME` back to the account home so
+  Go telemetry stays out of the tree (`GOTELEMETRY` is non-settable). Prefer
+  `task` / `mkrel` over bare `go` in sandboxes.

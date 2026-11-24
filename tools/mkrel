@@ -34,6 +34,22 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
 image="quay.io/tangent/ucstat"
 
+# Captive builders sometimes remap HOME into the checkout; Go then writes
+# telemetry under ./Library (macOS) or ./.config/go/telemetry (Linux). Keep
+# telemetry on, but never with HOME inside this tree.
+h=${HOME%/}
+if [ -z "$h" ] || [ "$h" = "." ]; then
+	h=$(pwd)
+elif [ -d "$h" ]; then
+	h=$(cd "$h" && pwd)
+fi
+case "$h" in
+"$ROOT" | "$ROOT"/*)
+	HOME=$(python3 -c 'import pwd, os; print(pwd.getpwuid(os.getuid()).pw_dir)')
+	export HOME
+	;;
+esac
+
 cd "$ROOT"
 
 expected_artifacts=(

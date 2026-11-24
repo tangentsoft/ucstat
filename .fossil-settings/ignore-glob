@@ -3,4 +3,3 @@ ucstat
 internal/age/DerivedAge.txt
 internal/age/tables.go
 dist/*
-Library/*
