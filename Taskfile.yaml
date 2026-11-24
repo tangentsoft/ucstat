@@ -97,6 +97,7 @@ tasks:
 
   install:
     desc: Build a native release binary and install it in a sensible PATH location
+    silent: true
     deps:
       - ensure-tables
     cmds:
