@@ -22,8 +22,9 @@ vars:
   LDFLAGS: '-X ucstat/internal/version.PriorVersion={{.VERSION}}{{if trim .BRANCH}} -X ucstat/internal/version.Branch={{trim .BRANCH}}{{end}}{{if trim .RELEASE_VERSION}} -X ucstat/internal/version.Version={{trim .RELEASE_VERSION}}{{end}}{{if trim .COMMIT}} -X ucstat/internal/version.Commit={{trim .COMMIT}}{{end}}{{if trim .COMMIT_TIME}} -X ucstat/internal/version.CommitTime={{trim .COMMIT_TIME}}{{end}}'
 
 tasks:
-  build:
+  default:
     desc: Build ucstat binary
+    aliases: [build]
     deps:
       - ensure-tables
       - ucstat
