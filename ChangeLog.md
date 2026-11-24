@@ -2,29 +2,13 @@
 
 ## Version 0.2.0 — 2026-11-xx
 
--   Added age histogram plus width (East_Asian_Width), bidi class, numeric
-    type, emoji, and curated binary property reporting (detail fields plus
-    aggregate histograms; JSON keys `eaw`, `bidi`, `numeric`, `emoji`,
-    `props`, and `ages`).
+-   Added block, category, emoji, normalization, and script reporting,
+    plus more.  If UCD defines a way to classify a character, we report it.
 
 -   For input text that is ASCII-only, reporting it as such rather than
     overclaim it as Unicode 1.1.
 
--   Added Unicode and ASCII name reporting.
-
--   Added block reporting (detail field + aggregate histogram).
-
--   Added general category reporting.
-
--   Added script reporting.
-
--   Added normalization reporting: NFC/NFD/NFKC/NFKD.
-
 -   Autodetect input encoding from a leading BOM; else, assume UTF-8.
-
-    The BOM is stripped and not counted as an input character.  Detail
-    mode reports the encoding per input source.  Aggregate mode reports
-    a single encoding or a per-path map when sources disagree.
 
 -   Added the `--encoding` flag to force a named encoding for BOM-less
     streams like `iconv -t utf-32le`.  If a BOM is present and disagrees
@@ -39,7 +23,7 @@
     -   category
     -   width (East_Asian_Width)
     -   emoji binaries (when any)
-    -   name
+    -   name (ASCII or ISO when UCD does not give one)
     -   normalization
     -   numeric type
     -   curated binary properties (when any)
