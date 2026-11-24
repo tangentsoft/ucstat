@@ -144,4 +144,4 @@ What we _don’t_ want is for the internal library core of `ucstat` to go into d
 
 ## License
 
-Copyright © 2026 by Warren Young, released under [the MIT license](LICENSE.md).
+Copyright © 2026 by Warren Young, released under [the MIT license](/doc/trunk/LICENSE.md).
