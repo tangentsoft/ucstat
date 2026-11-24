@@ -48,7 +48,7 @@ task test       # run built-in self-test suite
 
 ### Cached Data
 
-To avoid abusing the Unicode data providers, `task`/`make clean` does not remove the [UCD] master data files or the generated Go version of these. To force a refresh, use `fossil clean` (both are on `clean-glob`) and build again so that the next build re-pulls the master data sources and re-generates the Go version from it.
+To avoid abusing the Unicode data providers, `task`/`make clean` does not remove the [UCD] master data files or the generated Go version of these. To force a refresh, use `fossil clean` and build again so that the next build re-pulls the master data sources and re-generates the Go version from it.
 
 We choose not to commit these files to the code repository because we do not wish to pin this program to a specific version of Unicode. We rely on each builder to pull the current UCD files at build time. From that point forward, the local copies serve as long-lived caches; Unicode rarely updates more than once a year. “Outdated” binaries are likely good enough for local purposes until you start seeing `unassigned code point` warnings for text you know is legal Unicode.
 
