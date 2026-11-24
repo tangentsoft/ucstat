@@ -147,5 +147,7 @@ tasks:
 
   release:
     desc: 'Cut a release: merge trunk into ../release, tag, farm artifacts there.'
+    deps:
+      - test
     cmds:
       - TAG={{.VERSION}} ./tools/mkrel
