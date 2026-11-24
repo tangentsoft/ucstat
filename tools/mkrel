@@ -38,7 +38,7 @@ image="quay.io/tangent/ucstat"
 
 # Captive builders sometimes remap HOME into the checkout; Go then writes
 # telemetry under ./Library (macOS) or ./.config/go/telemetry (Linux). Keep
-# telemetry on, but never with HOME inside this tree.
+# telemetry on, but never with HOME inside this tree. ~$USER is passwd home.
 h=${HOME%/}
 if [ -z "$h" ] || [ "$h" = "." ]; then
 	h=$(pwd)
@@ -47,7 +47,7 @@ elif [ -d "$h" ]; then
 fi
 case "$h" in
 "$ROOT" | "$ROOT"/*)
-	HOME=$(python3 -c 'import pwd, os; print(pwd.getpwuid(os.getuid()).pw_dir)')
+	HOME=$(eval printf %s "~${USER:-$(id -un)}")
 	export HOME
 	;;
 esac

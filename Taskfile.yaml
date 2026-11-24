@@ -4,25 +4,11 @@ version: '3'
 # telemetry under ./Library (macOS) or ./.config/go/telemetry (Linux). Keep
 # telemetry on, but never with HOME inside this tree.
 env:
-  HOME:
-    sh: |
-      root='{{.ROOT_DIR}}'
-      h="${HOME%/}"
-      if [ -z "$h" ] || [ "$h" = "." ]; then
-        h=$(pwd)
-      elif [ -d "$h" ]; then
-        h=$(cd "$h" && pwd)
-      fi
-      case "$h" in
-      "$root"|"$root"/*)
-        python3 -c 'import pwd, os; print(pwd.getpwuid(os.getuid()).pw_dir)'
-        ;;
-      *)
-        printf '%s\n' "${HOME}"
-        ;;
-      esac
+  HOME: '{{$h := absPath (env "HOME" | default ".")}}{{if or (eq $h .ROOT_DIR) (hasPrefix (printf "%s/" .ROOT_DIR) $h)}}{{if eq OS "windows"}}{{env "USERPROFILE"}}{{else}}{{.ACCOUNT_HOME_UNIX}}{{end}}{{else}}{{$h}}{{end}}'
 
 vars:
+  ACCOUNT_HOME_UNIX:
+    sh: 'eval printf %s "~${USER:-$(id -un)}"'
   VERSION: 0.1.0
   EXTRA_LDFLAGS: ''
   BRANCH:

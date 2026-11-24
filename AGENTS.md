@@ -21,6 +21,12 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 ## Build System
 
 - **Task (`Taskfile.yaml`)**: Real build system.
+- **Task builtins first**: Prefer Task template builtins (`env`, `absPath`,
+  `hasPrefix`, `OS`, special vars, sprig helpers) over `sh:` / host tools
+  when editing the Taskfile. Use shell only when a builtin cannot express
+  it; do not pull in interpreters (Python, …) the rest of the tree does
+  not need. Keeps tasks portable across Task's shell and OSes. See
+  https://taskfile.dev/agents and the templating reference.
 - **VERSION**: Starts at `0.0.0` (PriorVersion / `post-v` watermark). First
   release bumps to `0.1.0` and tags `v0.1.0`.
 - **BRANCH**: `fossil branch current` (overridable).
