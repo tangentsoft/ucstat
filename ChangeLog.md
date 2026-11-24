@@ -19,15 +19,17 @@
 
     -   age
     -   bidi class
-    -   binary properties (when any)
+    -   binary properties
     -   block
     -   category
-    -   emoji binaries (when any)
+    -   emoji binaries
     -   name (ASCII or ISO when UCD does not give one)
     -   normalization
     -   numeric type
     -   script
     -   width
+
+    Empty classes are left out.
 
 -   Give `--json` for structured statistics instead of the default
     human-readable terminal tabular/chart form.  Combine `--details`
