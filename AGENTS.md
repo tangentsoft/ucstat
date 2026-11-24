@@ -7,7 +7,7 @@ task build          # Build ucstat binary
 task test
 task lint           # golangci-lint
 task generate       # Refresh Age tables (fetch DerivedAge.txt if missing)
-task install        # mkrel native + install into ~/.local/bin, ~/bin, and/or /usr/local/bin
+task install        # stripped mkrel native → first writable of ~/.local/bin, ~/bin, /usr/local/bin
 task clean          # Remove binary; keep DerivedAge.txt and tables.go
 make test           # Same as task test
 make install        # Same as task install
@@ -15,11 +15,18 @@ make install        # Same as task install
 
 Makefile targets are thin shims that delegate to `task`. Prefer `task`
 (Taskfile.dev). Consult https://taskfile.dev/agents when editing
-`Taskfile.yaml`.
+`Taskfile.yaml`. `.taskrc.yml` enables `ENV_PRECEDENCE` so the Taskfile
+`HOME` bounce can override a remapped shell `HOME`.
 
 ## Build System
 
 - **Task (`Taskfile.yaml`)**: Real build system.
+- **Task builtins first**: Prefer Task template builtins (`env`, `absPath`,
+  `hasPrefix`, `OS`, special vars, sprig helpers) over `sh:` / host tools
+  when editing the Taskfile. Use shell only when a builtin cannot express
+  it; do not pull in interpreters (Python, …) the rest of the tree does
+  not need. Keeps tasks portable across Task's shell and OSes. See
+  https://taskfile.dev/agents and the templating reference.
 - **VERSION**: Starts at `0.0.0` (PriorVersion / `post-v` watermark). First
   release bumps to `0.1.0` and tags `v0.1.0`.
 - **BRANCH**: `fossil branch current` (overridable).
@@ -65,7 +72,9 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
   (or the reverse).
 - Release tags are bare `vX.Y.Z`.
 - `ucstat --version` on release builds is clean `vX.Y.Z`. On trunk it is
-  `trunk branch post-v…`.
+  `trunk branch post-v…`. `mkrel` always strips (`-s -w`) and embeds
+  `Version` only when the Fossil branch is `release` (`OMIT_VERSION=1`
+  forces omit).
 
 ## Release / Podman
 
@@ -86,3 +95,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 - Prefer `AGENTS.md` over Cursor-specific rule files unless a feature
   requires the latter
 - Do not abuse the Unicode.org URL: cache DerivedAge and tables.go locally
+- Do not remap `HOME` into the checkout when running `go`. Taskfile and
+  `tools/mkrel` bounce a checkout-scoped `HOME` back to the account home so
+  Go telemetry stays out of the tree (`GOTELEMETRY` is non-settable). Prefer
+  `task` / `mkrel` over bare `go` in sandboxes.

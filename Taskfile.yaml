@@ -1,6 +1,14 @@
 version: '3'
 
+# Captive builders sometimes remap HOME into the checkout; Go then writes
+# telemetry under ./Library (macOS) or ./.config/go/telemetry (Linux). Keep
+# telemetry on, but never with HOME inside this tree.
+env:
+  HOME: '{{$h := absPath (env "HOME" | default ".")}}{{if or (eq $h .ROOT_DIR) (hasPrefix (printf "%s/" .ROOT_DIR) $h)}}{{if eq OS "windows"}}{{env "USERPROFILE"}}{{else}}{{.ACCOUNT_HOME_UNIX}}{{end}}{{else}}{{$h}}{{end}}'
+
 vars:
+  ACCOUNT_HOME_UNIX:
+    sh: 'eval printf %s "~${USER:-$(id -un)}"'
   VERSION: 0.1.0
   EXTRA_LDFLAGS: ''
   BRANCH:
@@ -22,8 +30,9 @@ vars:
   LDFLAGS: '-X ucstat/internal/version.PriorVersion={{.VERSION}}{{if trim .BRANCH}} -X ucstat/internal/version.Branch={{trim .BRANCH}}{{end}}{{if trim .RELEASE_VERSION}} -X ucstat/internal/version.Version={{trim .RELEASE_VERSION}}{{end}}{{if trim .COMMIT}} -X ucstat/internal/version.Commit={{trim .COMMIT}}{{end}}{{if trim .COMMIT_TIME}} -X ucstat/internal/version.CommitTime={{trim .COMMIT_TIME}}{{end}}'
 
 tasks:
-  build:
+  default:
     desc: Build ucstat binary
+    aliases: [build]
     deps:
       - ensure-tables
       - ucstat
@@ -74,6 +83,7 @@ tasks:
 
   install:
     desc: Build a native release binary and install it in a sensible PATH location
+    silent: true
     deps:
       - ensure-tables
     cmds:
@@ -83,14 +93,17 @@ tasks:
         if [ -f dist/ucstat.exe ]; then
           bin=dist/ucstat.exe
         fi
-        for d in ~/.local/bin ~/bin /usr/local/bin
+        for d in "$HOME/.local/bin" "$HOME/bin" /usr/local/bin
         do
           if [ -w "$d" ]
           then
             cp "$bin" "$d/ucstat"
             chmod 750 "$d/ucstat"
+            exit 0
           fi
         done
+        echo "install: no writable directory among \$HOME/.local/bin \$HOME/bin /usr/local/bin" >&2
+        exit 1
 
   clean:
     desc: Remove build products, but keeps Unicode data

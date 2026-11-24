@@ -25,7 +25,9 @@
 # Env: TAG (or VERSION), BRANCH, PRIOR, COMMIT, COMMIT_TIME, PLATFORM
 #      (e.g. darwin/amd64); PUSH=0 to skip registry push (default pushes);
 #      UV=0 on platform/native to skip fossil uv add/sync (default publishes);
-#      OMIT_VERSION=1 to skip embedding version.Version (prerelease images).
+#      OMIT_VERSION=1 to force-skip embedding version.Version (prerelease).
+#      Clean vX.Y.Z --version only when BRANCH is release (else post-v form);
+#      if BRANCH is unset, the current Fossil branch is used for that gate.
 set -e
 
 mode=${1:-}
@@ -33,6 +35,22 @@ TAG="${TAG:-$VERSION}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
 image="quay.io/tangent/ucstat"
+
+# Captive builders sometimes remap HOME into the checkout; Go then writes
+# telemetry under ./Library (macOS) or ./.config/go/telemetry (Linux). Keep
+# telemetry on, but never with HOME inside this tree. ~$USER is passwd home.
+h=${HOME%/}
+if [ -z "$h" ] || [ "$h" = "." ]; then
+	h=$(pwd)
+elif [ -d "$h" ]; then
+	h=$(cd "$h" && pwd)
+fi
+case "$h" in
+"$ROOT" | "$ROOT"/*)
+	HOME=$(eval printf %s "~${USER:-$(id -un)}")
+	export HOME
+	;;
+esac
 
 cd "$ROOT"
 
@@ -49,14 +67,22 @@ branch_now() {
 	fossil branch current 2>/dev/null || true
 }
 
+# Clean vX.Y.Z stamp only on the Fossil release branch (unless forced off).
+embeds_version() {
+	[ "${OMIT_VERSION:-0}" != "1" ] || return 1
+	[ "${BRANCH:-$(branch_now)}" = "release" ]
+}
+
 build_ldflags() {
 	local ver=$1
 	local ld="-s -w"
-	if [ "${OMIT_VERSION:-0}" != "1" ]; then
+	local br="${BRANCH:-$(branch_now)}"
+	# Strip always; SemVer Version only when embeds_version.
+	if embeds_version; then
 		ld="$ld -X ucstat/internal/version.Version=$ver"
 	fi
 	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
-	[ -n "${BRANCH:-}" ] && ld="$ld -X ucstat/internal/version.Branch=$BRANCH"
+	[ -n "$br" ] && ld="$ld -X ucstat/internal/version.Branch=$br"
 	[ -n "${COMMIT:-}" ] && ld="$ld -X ucstat/internal/version.Commit=$COMMIT"
 	[ -n "${COMMIT_TIME:-}" ] && ld="$ld -X ucstat/internal/version.CommitTime=$COMMIT_TIME"
 	echo "$ld"
@@ -131,7 +157,8 @@ verify_binary() {
 	local bin=$1 os=$2 want_arch=$3
 	local ver got_arch
 
-	if is_semver "$TAG"; then
+	# Only require a clean SemVer stamp when we embedded Version.
+	if embeds_version && is_semver "$TAG"; then
 		ver=$(binary_version "$bin")
 		if [ "$ver" != "$TAG" ]; then
 			echo "mkrel: binary has version ${ver:-?}, expected $TAG" >&2
