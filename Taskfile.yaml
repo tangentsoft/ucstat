@@ -9,7 +9,7 @@ env:
 vars:
   ACCOUNT_HOME_UNIX:
     sh: 'eval printf %s "~${USER:-$(id -un)}"'
-  VERSION: 0.1.0
+  VERSION: 0.2.0
   EXTRA_LDFLAGS: ''
   BRANCH:
     sh: fossil branch current 2>/dev/null || echo REPO-DB-LOCKED

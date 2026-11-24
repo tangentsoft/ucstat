@@ -1,6 +1,6 @@
 # Change Log
 
-## Version 0.2.0 — 2026-11-xx
+## Version 0.2.0 — 2026-11-24 (yes, later that same day)
 
 -   Added block, category, emoji, normalization, and script reporting,
     plus more.  If UCD defines a way to classify a character, we report it.
