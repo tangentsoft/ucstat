@@ -93,15 +93,17 @@ tasks:
         if [ -f dist/ucstat.exe ]; then
           bin=dist/ucstat.exe
         fi
-        for d in ~/.local/bin ~/bin /usr/local/bin
+        for d in "$HOME/.local/bin" "$HOME/bin" /usr/local/bin
         do
           if [ -w "$d" ]
           then
             cp "$bin" "$d/ucstat"
             chmod 750 "$d/ucstat"
-            break
+            exit 0
           fi
         done
+        echo "install: no writable directory among \$HOME/.local/bin \$HOME/bin /usr/local/bin" >&2
+        exit 1
 
   clean:
     desc: Remove build products, but keeps Unicode data

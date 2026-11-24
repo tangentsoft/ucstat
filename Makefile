@@ -10,13 +10,13 @@ GO_SOURCES := $(shell find cmd internal/age internal/scan internal/version \
 build: $(BIN)
 
 test:
-	$(TASK) BRANCH=trunk test
+	@$(TASK) BRANCH=trunk test
 
 $(BIN): go.mod go.sum Taskfile.yaml $(TABLES) $(GO_SOURCES)
-	$(TASK) --force ucstat
+	@$(TASK) --force ucstat
 
 $(TABLES):
-	$(TASK) generate
+	@$(TASK) generate
 
 $(UTIL) $(DIST):
-	$(TASK) $@
+	@$(TASK) $@

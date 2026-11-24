@@ -67,12 +67,18 @@ branch_now() {
 	fossil branch current 2>/dev/null || true
 }
 
+# Clean vX.Y.Z stamp only on the Fossil release branch (unless forced off).
+embeds_version() {
+	[ "${OMIT_VERSION:-0}" != "1" ] || return 1
+	[ "${BRANCH:-$(branch_now)}" = "release" ]
+}
+
 build_ldflags() {
 	local ver=$1
 	local ld="-s -w"
 	local br="${BRANCH:-$(branch_now)}"
-	# Strip always; SemVer Version only on the Fossil release branch.
-	if [ "${OMIT_VERSION:-0}" != "1" ] && [ "$br" = "release" ]; then
+	# Strip always; SemVer Version only when embeds_version.
+	if embeds_version; then
 		ld="$ld -X ucstat/internal/version.Version=$ver"
 	fi
 	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
@@ -151,7 +157,8 @@ verify_binary() {
 	local bin=$1 os=$2 want_arch=$3
 	local ver got_arch
 
-	if is_semver "$TAG"; then
+	# Only require a clean SemVer stamp when we embedded Version.
+	if embeds_version && is_semver "$TAG"; then
 		ver=$(binary_version "$bin")
 		if [ "$ver" != "$TAG" ]; then
 			echo "mkrel: binary has version ${ver:-?}, expected $TAG" >&2
