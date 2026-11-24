@@ -1,5 +1,5 @@
-# ChangeLog
+# Change Log
 
-## Version 0.0.0 (unreleased)
+## Version 0.1.0
 
-Initial development toward the first release (`v0.1.0`).
+Initial release.
