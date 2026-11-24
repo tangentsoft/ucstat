@@ -2,7 +2,7 @@
 
 This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds:
 
-*   **Age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
+*   **Age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. Plain ASCII input is reported properly, not mischaracterized as Unicode 1.1 even though, technically, it _**is**_ a subset.
 
 *   **[Category][cat]** and **[Script][scr]** charts as a horizontal histogram reporting the classes of each present in the input, scaled to the terminal’s width. The output includes the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
