@@ -100,21 +100,25 @@ tasks:
       - rm -f ucstat-*.{zip,tar.xz}
       - rm -rf dist
 
+  login:
+    desc: Login to Quay.io to push release artifacts
+    cmds:
+      - podman login --username tangent quay.io
+
   container:
-    desc: Build container image with a pre-release tag
+    desc: Build and push multi-arch container image with a pre-release tag
     cmds:
       - TAG={{.COMMIT}} BRANCH={{.BRANCH}} PRIOR={{.VERSION}} COMMIT_TIME={{.COMMIT_TIME}} ./tools/mkrel container
 
   cntlocal:
-    desc: Local-only container build
+    desc: Local-only container build for the host arch
     cmds:
       - |
-        podman build \
-            --build-arg BRANCH="{{.BRANCH}}" \
-            --build-arg COMMIT="{{.COMMIT}}" \
-            --build-arg PRIOR="{{.VERSION}}" \
-            --build-arg COMMIT_TIME="{{.COMMIT_TIME}}" \
-            --tag ucstat .
+        arch=$(go env GOARCH)
+        TAG={{.COMMIT}} BRANCH={{.BRANCH}} PRIOR={{.VERSION}} \
+          COMMIT={{.COMMIT}} COMMIT_TIME={{.COMMIT_TIME}} OMIT_VERSION=1 \
+          PLATFORM=linux/$arch UV=0 ./tools/mkrel native
+        podman build --platform "linux/$arch" --tag ucstat .
 
   release:
     desc: 'Cut a release: merge trunk into ../release, tag, farm artifacts there.'

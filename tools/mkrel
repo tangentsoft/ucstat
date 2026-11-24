@@ -5,9 +5,12 @@
 #                                  update ../release, merge trunk (working tree
 #                                  only), make test, farm artifacts there, then
 #                                  fossil ci --tag. Requires TAG.
-#        mkrel farm              - build native + container artifacts in-tree
-#        mkrel container         - build (and optionally push) container image
-#        mkrel native [uv]       - host binary + archive in dist/
+#        mkrel farm              - multi-platform dist + multi-arch container + UV
+#                                  (no merge/tag; helper / partial release)
+#        mkrel container         - build and push multi-arch container image
+#        mkrel platform PLAT     - rebuild one linux/* container + dist archives
+#                                  e.g. TAG=0.1.0 ./tools/mkrel platform linux/arm64
+#        mkrel native [uv]       - host/PLATFORM binary + archive in dist/
 #
 # fossil merge does not create a check-in; the release-branch commit and v* tag
 # happen after farm. Re-running after a successful cutover that already merges
@@ -15,8 +18,14 @@
 # ci --tag (same-name tags override the prior tip). On merge conflict, test
 # failure, or farm failure, the uncommitted merge is left for diagnosis / re-run.
 #
-# Simplified relative to rejig (no CGO farm matrix). Env: TAG (or VERSION),
-# BRANCH, PRIOR, COMMIT, COMMIT_TIME, PUSH=1 to push the image.
+# Pure-Go (CGO_ENABLED=0): cross-compiles all host triples locally; Quay
+# images ADD-unpack dist/ucstat-linux-*.tar.xz into scratch via
+# podman --platform (no remote CGO farm, no in-container compile).
+#
+# Env: TAG (or VERSION), BRANCH, PRIOR, COMMIT, COMMIT_TIME, PLATFORM
+#      (e.g. darwin/amd64); PUSH=0 to skip registry push (default pushes);
+#      UV=0 on platform/native to skip fossil uv add/sync (default publishes);
+#      OMIT_VERSION=1 to skip embedding version.Version (prerelease images).
 set -e
 
 mode=${1:-}
@@ -27,6 +36,15 @@ image="quay.io/tangent/ucstat"
 
 cd "$ROOT"
 
+expected_artifacts=(
+	ucstat-linux-amd64.tar.xz
+	ucstat-linux-arm64.tar.xz
+	ucstat-macos-amd64.tar.xz
+	ucstat-macos-arm64.tar.xz
+	ucstat-windows-amd64.zip
+	ucstat-windows-arm64.zip
+)
+
 branch_now() {
 	fossil branch current 2>/dev/null || true
 }
@@ -34,7 +52,9 @@ branch_now() {
 build_ldflags() {
 	local ver=$1
 	local ld="-s -w"
-	ld="$ld -X ucstat/internal/version.Version=$ver"
+	if [ "${OMIT_VERSION:-0}" != "1" ]; then
+		ld="$ld -X ucstat/internal/version.Version=$ver"
+	fi
 	ld="$ld -X ucstat/internal/version.PriorVersion=${PRIOR:-$ver}"
 	[ -n "${BRANCH:-}" ] && ld="$ld -X ucstat/internal/version.Branch=$BRANCH"
 	[ -n "${COMMIT:-}" ] && ld="$ld -X ucstat/internal/version.Commit=$COMMIT"
@@ -42,53 +62,461 @@ build_ldflags() {
 	echo "$ld"
 }
 
-native_build() {
-	local ver=${TAG:?TAG required for native build}
-	mkdir -p "$DIST"
-	local goos goarch
-	goos=$(go env GOOS)
-	goarch=$(go env GOARCH)
-	local out="ucstat"
-	[ "$goos" = windows ] && out="ucstat.exe"
-	CGO_ENABLED=0 go build -buildvcs=false -ldflags "$(build_ldflags "$ver")" -o "$DIST/$out" ./cmd/ucstat
-	case "$goos" in
-	linux)
-		( cd "$DIST" && tar cJf "ucstat-linux-$goarch.tar.xz" "$out" )
-		;;
-	darwin)
-		( cd "$DIST" && tar cJf "ucstat-macos-$goarch.tar.xz" "$out" )
-		;;
-	windows)
-		( cd "$DIST" && zip -q "ucstat-windows-$goarch.zip" "$out" )
-		;;
-	esac
-	echo "wrote $DIST/$out"
+is_semver() {
+	[[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
-container_build() {
-	local ver=${TAG:-$COMMIT}
-	local args=(
-		--build-arg "BRANCH=${BRANCH:-$(branch_now)}"
-		--build-arg "COMMIT=${COMMIT:-}"
-		--build-arg "COMMIT_TIME=${COMMIT_TIME:-}"
-		--build-arg "PRIOR=${PRIOR:-${VERSION:-$ver}}"
-		--build-arg "VERSION=${ver}"
-		--tag "$image:${ver}"
-		--tag "$image:latest"
-	)
-	podman build "${args[@]}" "$ROOT"
-	if [ "${PUSH:-0}" = 1 ]; then
-		podman push "$image:${ver}"
-		podman push "$image:latest"
+binary_version() {
+	local bin=$1 ver
+	ver=$(strings "$bin" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+	if [ -z "$ver" ]; then
+		ver=$(strings "$bin" 2>/dev/null |
+			grep -oE 'version\.Version=[0-9]+\.[0-9]+\.[0-9]+' | head -1 | cut -d= -f2)
+	fi
+	echo "$ver"
+}
+
+artifact_os() {
+	case "$(basename "$1")" in
+	ucstat-linux-*)   echo linux ;;
+	ucstat-macos-*)   echo darwin ;;
+	ucstat-windows-*) echo windows ;;
+	*)                echo unknown ;;
+	esac
+}
+
+artifact_arch() {
+	case "$(basename "$1")" in
+	*-amd64.*) echo amd64 ;;
+	*-arm64.*) echo arm64 ;;
+	*)         echo unknown ;;
+	esac
+}
+
+binary_arch() {
+	local bin=$1 os=$2 info
+	info=$(file -b "$bin")
+	case "$os" in
+	linux)
+		case "$info" in
+		*x86-64*)                 echo amd64 ;;
+		*ARM\ aarch64*|*aarch64*) echo arm64 ;;
+		esac
+		;;
+	darwin)
+		case "$info" in
+		*x86_64*) echo amd64 ;;
+		*arm64*)  echo arm64 ;;
+		esac
+		;;
+	windows)
+		case "$info" in
+		*x86-64*)          echo amd64 ;;
+		*Aarch64*|*ARM64*) echo arm64 ;;
+		esac
+		;;
+	esac
+}
+
+extract_artifact_binary() {
+	local art=$1 dest=$2
+	if [[ $art == *.zip ]]; then
+		unzip -p "$art" ucstat.exe >"$dest" 2>/dev/null
+	else
+		tar xOf "$art" ucstat >"$dest" 2>/dev/null
 	fi
 }
 
+verify_binary() {
+	local bin=$1 os=$2 want_arch=$3
+	local ver got_arch
+
+	if is_semver "$TAG"; then
+		ver=$(binary_version "$bin")
+		if [ "$ver" != "$TAG" ]; then
+			echo "mkrel: binary has version ${ver:-?}, expected $TAG" >&2
+			return 1
+		fi
+	fi
+	got_arch=$(binary_arch "$bin" "$os")
+	if [ "$got_arch" != "$want_arch" ]; then
+		echo "mkrel: binary is ${got_arch:-?}, expected $want_arch ($(file -b "$bin"))" >&2
+		return 1
+	fi
+}
+
+verify_dist_artifact() {
+	local art=$1 os arch tmp
+
+	os=$(artifact_os "$art")
+	arch=$(artifact_arch "$art")
+	tmp=$(mktemp "$ROOT/.mkrel.XXXXXX")
+	if ! extract_artifact_binary "$art" "$tmp"; then
+		rm -f "$tmp"
+		echo "mkrel: $(basename "$art") is unreadable" >&2
+		return 1
+	fi
+	chmod +x "$tmp" 2>/dev/null || true
+	if ! verify_binary "$tmp" "$os" "$arch"; then
+		echo "mkrel: $(basename "$art") failed verification" >&2
+		rm -f "$tmp"
+		return 1
+	fi
+	rm -f "$tmp"
+}
+
+verify_all_dist() {
+	local f missing=0
+	for f in "${expected_artifacts[@]}"; do
+		if [ ! -f "$DIST/$f" ]; then
+			echo "mkrel: missing dist/$f" >&2
+			missing=1
+		elif ! verify_dist_artifact "$DIST/$f"; then
+			missing=1
+		fi
+	done
+	return $missing
+}
+
+arch_tag() {
+	echo "${image}:${TAG}-${1}"
+}
+
+free_image_tag() {
+	local ref=$1
+	podman manifest rm --ignore "$ref" >/dev/null 2>&1 || true
+	podman rmi --ignore "$ref" >/dev/null 2>&1 || true
+}
+
+copy_from_image() {
+	local ref=$1 member=$2 dest=$3
+	local cid
+
+	cid=$(podman create "$ref") || return 1
+	if podman cp "$cid:$member" "$dest"; then
+		podman rm -f "$cid" >/dev/null
+		return 0
+	fi
+	podman rm -f "$cid" >/dev/null
+	return 1
+}
+
+verify_container_image() {
+	local ref=$1 want_arch=$2
+	local img_arch tmp
+
+	img_arch=$(podman image inspect --format '{{.Architecture}}' "$ref")
+	if [ "$img_arch" != "$want_arch" ]; then
+		echo "mkrel: image $ref is $img_arch, expected $want_arch" >&2
+		return 1
+	fi
+
+	tmp=$(mktemp "$ROOT/.mkrel.XXXXXX")
+	if ! copy_from_image "$ref" /ucstat "$tmp"; then
+		echo "mkrel: image $ref has no /ucstat" >&2
+		rm -f "$tmp"
+		return 1
+	fi
+	chmod +x "$tmp"
+	if ! verify_binary "$tmp" linux "$want_arch"; then
+		echo "mkrel: image $ref failed binary verification" >&2
+		rm -f "$tmp"
+		return 1
+	fi
+	rm -f "$tmp"
+}
+
+require_multiarch_index() {
+	local ref=$1 json err
+	err=$(mktemp "$ROOT/.mkrel.XXXXXX")
+	if ! json=$(podman manifest inspect "$ref" 2>"$err"); then
+		echo "mkrel: $ref is not a multi-arch index" >&2
+		cat "$err" >&2
+		rm -f "$err"
+		return 1
+	fi
+	rm -f "$err"
+	printf '%s\n' "$json" | python3 -c '
+import json, sys
+doc = json.load(sys.stdin)
+plats = set()
+for m in doc.get("manifests") or []:
+    p = m.get("platform") or {}
+    osname, arch = p.get("os"), p.get("architecture")
+    if osname and arch:
+        plats.add("%s/%s" % (osname, arch))
+missing = [p for p in ("linux/amd64", "linux/arm64") if p not in plats]
+if missing:
+    have = ", ".join(sorted(plats)) or "none"
+    sys.stderr.write("mkrel: %s missing %s (have %s)\n" % (
+        sys.argv[1], ", ".join(missing), have))
+    sys.exit(1)
+' "$ref"
+}
+
+add_image_to_index() {
+	local list=$1 id=$2 arch=$3
+	if [ "$arch" = arm64 ]; then
+		podman manifest add --os linux --arch arm64 --variant v8 "$list" "$id"
+	else
+		podman manifest add --os linux --arch "$arch" "$list" "$id"
+	fi
+}
+
+push_container_index() {
+	local list=$1 dest=$2
+	require_multiarch_index "$list"
+	if [ "$list" = "$dest" ]; then
+		podman manifest push --all --rm "$list" "$dest"
+	else
+		podman manifest push --all "$list" "$dest"
+		free_image_tag "$dest"
+	fi
+	require_multiarch_index "$dest"
+}
+
+assemble_container_manifest() {
+	local amd_id arm_id list
+
+	amd_id=$(podman image inspect --format '{{.Id}}' "$(arch_tag amd64)")
+	arm_id=$(podman image inspect --format '{{.Id}}' "$(arch_tag arm64)")
+
+	list="$image:latest"
+	free_image_tag "$list"
+	free_image_tag "$image:${TAG}"
+
+	podman manifest create "$list"
+	add_image_to_index "$list" "$amd_id" amd64
+	add_image_to_index "$list" "$arm_id" arm64
+	require_multiarch_index "$list"
+}
+
+build_platform_image() {
+	local arch=$1
+	local art="$DIST/ucstat-linux-$arch.tar.xz"
+
+	[ -f "$art" ] || {
+		echo "mkrel: missing $art (build linux/$arch archive first)" >&2
+		return 1
+	}
+	echo "mkrel: building linux/$arch container image from $(basename "$art")" >&2
+	podman build \
+		--platform "linux/$arch" \
+		--tag "$(arch_tag "$arch")" \
+		"$ROOT"
+	verify_container_image "$(arch_tag "$arch")" "$arch"
+}
+
+ensure_linux_archive() {
+	local arch=$1
+	local art="$DIST/ucstat-linux-$arch.tar.xz"
+
+	mkdir -p "$DIST"
+	if [ -f "$art" ] && verify_dist_artifact "$art" >/dev/null 2>&1; then
+		return 0
+	fi
+	rm -f "$art"
+	(cd "$ROOT" && PLATFORM="linux/$arch" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+		BRANCH="${BRANCH:-}" COMMIT="${COMMIT:-}" COMMIT_TIME="${COMMIT_TIME:-}" \
+		OMIT_VERSION="${OMIT_VERSION:-0}" ./tools/mkrel native)
+}
+
+container() {
+	local style=${1:-release}
+	local a
+
+	[ -n "$TAG" ] || {
+		echo "mkrel: TAG (or VERSION) must be set for container build" >&2
+		exit 1
+	}
+
+	free_image_tag "$image:latest"
+	free_image_tag "$image:${TAG}"
+
+	if [ "$style" = "prerelease" ]; then
+		export BRANCH="${BRANCH:-$(branch_now)}"
+		export COMMIT="${COMMIT:-$TAG}"
+		export PRIOR="${PRIOR:-${VERSION:-}}"
+		export OMIT_VERSION=1
+	else
+		export BRANCH="${BRANCH:-release}"
+		export PRIOR="${PRIOR:-$TAG}"
+		export OMIT_VERSION=0
+	fi
+
+	for a in amd64 arm64; do
+		ensure_linux_archive "$a"
+	done
+
+	build_platform_image amd64
+	build_platform_image arm64
+	assemble_container_manifest
+
+	if [ "${PUSH:-1}" != "0" ]; then
+		push_container_index "$image:latest" "$image:${TAG}"
+		push_container_index "$image:latest" "$image:latest"
+	fi
+}
+
+# Host or PLATFORM=os/arch binary + archive under dist/.
+native_build() {
+	local ver=${TAG:?TAG required for native build}
+	local goos goarch out name ext pkg
+
+	if [ ! -f internal/age/tables.go ]; then
+		go generate ./internal/age/...
+	fi
+	mkdir -p "$DIST"
+	if [ -n "${PLATFORM:-}" ] && [ "$PLATFORM" != "native" ]; then
+		goos="${PLATFORM%/*}"
+		goarch="${PLATFORM#*/}"
+	else
+		goos=$(go env GOOS)
+		goarch=$(go env GOARCH)
+	fi
+
+	out="ucstat"
+	[ "$goos" = windows ] && out="ucstat.exe"
+	case "$goos" in
+	darwin) name=macos ;;
+	*)      name=$goos ;;
+	esac
+	if [ "$goos" = windows ]; then
+		ext=zip
+		pkg="ucstat-$name-$goarch.zip"
+	else
+		ext=tar.xz
+		pkg="ucstat-$name-$goarch.tar.xz"
+	fi
+
+	echo "mkrel: building $goos/$goarch -> dist/$pkg" >&2
+	CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+		go build -buildvcs=false -ldflags "$(build_ldflags "$ver")" \
+		-o "$DIST/$out" ./cmd/ucstat
+
+	(
+		cd "$DIST"
+		rm -f "$pkg"
+		if [ "$ext" = zip ]; then
+			zip -q "$pkg" "$out"
+		else
+			# Avoid macOS AppleDouble ._* members in the archive.
+			COPYFILE_DISABLE=1 tar cJf "$pkg" "$out"
+		fi
+		# Keep a host-native bare binary for task install; drop cross leftovers.
+		if [ "$goos" = "$(go env GOOS)" ] && [ "$goarch" = "$(go env GOARCH)" ]; then
+			:
+		else
+			rm -f "$out"
+		fi
+	)
+	verify_dist_artifact "$DIST/$pkg"
+}
+
+uv_add_dist() {
+	(
+		cd "$DIST" &&
+			for f in ucstat-*.tar.xz ucstat-*.zip; do
+				[ -f "$f" ] && fossil uv add "$f"
+			done &&
+			fossil uv sync
+	)
+}
+
 farm() {
-	local ver=${TAG:?TAG required for farm}
-	native_build
-	container_build
-	if [ "${1:-}" = uv ] || [ "${UV:-0}" = 1 ]; then
-		fossil uv add "$DIST"/ucstat-* 2>/dev/null || true
+	local o a plat name ext art
+
+	[ -n "$TAG" ] || {
+		echo "mkrel: TAG (or VERSION) must be set for farm" >&2
+		exit 1
+	}
+
+	mkdir -p "$DIST"
+	for o in darwin linux windows; do
+		for a in amd64 arm64; do
+			plat="$o/$a"
+			case "$o" in darwin) name=macos ;; *) name=$o ;; esac
+			ext=$([ "$o" = windows ] && echo zip || echo tar.xz)
+			art="$DIST/ucstat-$name-$a.$ext"
+			if [ ! -f "$art" ]; then
+				(cd "$ROOT" && PLATFORM="$plat" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+					BRANCH="${BRANCH:-release}" ./tools/mkrel native)
+			elif ! verify_dist_artifact "$art" >/dev/null 2>&1; then
+				echo "mkrel: rebuilding $(basename "$art") for v$TAG" >&2
+				rm -f "$art"
+				(cd "$ROOT" && PLATFORM="$plat" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+					BRANCH="${BRANCH:-release}" ./tools/mkrel native)
+			fi
+		done
+	done
+
+	verify_all_dist
+	if [ "${UV:-1}" != "0" ]; then
+		uv_add_dist
+	fi
+
+	container release
+}
+
+platform_build() {
+	local plat=$1
+	local a=${plat#linux/}
+	local tag other_a other_tag other_arch arch_id other_id
+
+	case "$plat" in
+	linux/amd64 | linux/arm64) ;;
+	*)
+		echo "mkrel platform: unsupported platform $plat (want linux/amd64 or linux/arm64)" >&2
+		exit 1
+		;;
+	esac
+
+	[ -n "$TAG" ] || {
+		echo "mkrel platform: TAG (or VERSION) must be set" >&2
+		exit 1
+	}
+
+	mkdir -p "$DIST"
+	rm -f "$DIST/ucstat-linux-$a.tar.xz" "$DIST/ucstat-windows-$a.zip"
+	(cd "$ROOT" && PLATFORM="linux/$a" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+		BRANCH="${BRANCH:-release}" ./tools/mkrel native)
+	(cd "$ROOT" && PLATFORM="windows/$a" TAG="$TAG" PRIOR="${PRIOR:-$TAG}" \
+		BRANCH="${BRANCH:-release}" ./tools/mkrel native)
+
+	build_platform_image "$a"
+
+	tag=$(arch_tag "$a")
+	if [ "${PUSH:-1}" != "0" ]; then
+		other_a=$([ "$a" = arm64 ] && echo amd64 || echo arm64)
+		other_tag=$(arch_tag "$other_a")
+
+		podman push "$tag"
+		podman pull "$other_tag" 2>/dev/null || true
+		if ! other_arch=$(podman image inspect --format '{{.Architecture}}' "$other_tag" 2>/dev/null); then
+			echo "mkrel: $other_tag is not available; refusing to publish a one-arch index over ${image}:${TAG}" >&2
+			exit 1
+		fi
+		if [ "$other_arch" != "$other_a" ]; then
+			echo "mkrel: $other_tag is $other_arch, expected $other_a" >&2
+			exit 1
+		fi
+		free_image_tag "$image:${TAG}"
+		arch_id=$(podman image inspect --format '{{.Id}}' "$tag")
+		other_id=$(podman image inspect --format '{{.Id}}' "$other_tag")
+		podman manifest create "$image:${TAG}"
+		add_image_to_index "$image:${TAG}" "$arch_id" "$a"
+		add_image_to_index "$image:${TAG}" "$other_id" "$other_a"
+		push_container_index "$image:${TAG}" "$image:${TAG}"
+	fi
+
+	if [ "${UV:-1}" != "0" ]; then
+		(
+			cd "$DIST" &&
+				for f in "ucstat-linux-$a.tar.xz" "ucstat-windows-$a.zip"; do
+					[ -f "$f" ] && fossil uv add "$f"
+				done &&
+				fossil uv sync
+		)
 	fi
 }
 
@@ -139,13 +567,10 @@ EOF
 		ChangeLog.md Taskfile.yaml)
 }
 
-# True if the current release checkout already carries tag v$TAG.
 release_has_tag() {
 	(cd "$1" && fossil tag list current 2>/dev/null | grep -qx "v$TAG")
 }
 
-# Full cutover into the sibling ../release checkout, then farm there.
-# fossil merge only updates the working tree; fossil ci closes the merge.
 cutover() {
 	local REL trunk_repo rel_repo branch rel_changes already_tagged
 
@@ -188,7 +613,6 @@ cutover() {
 		already_tagged=0
 		release_has_tag "$REL" && already_tagged=1
 		fossil merge trunk
-		# Already tagged and tip-of-trunk already merged: re-farm only.
 		if [ -z "$(fossil changes 2>/dev/null || true)" ] && [ "$already_tagged" -eq 1 ]; then
 			echo "mkrel: release already at tip-of-trunk with v$TAG; resuming farm" >&2
 			ROOT=$REL
@@ -197,12 +621,9 @@ cutover() {
 			return
 		fi
 	else
-		# Resume an uncommitted merge left by a prior failed cutover.
-		# Do not fossil update — that would discard the merge.
 		echo "mkrel: release checkout has local changes; resuming uncommitted merge" >&2
 	fi
 
-	# Leave an uncommitted merge on conflict, test failure, or farm failure.
 	make test
 	ROOT=$REL
 	DIST=$REL/dist
@@ -218,16 +639,25 @@ farm)
 	farm
 	;;
 container)
-	container_build
+	container prerelease
+	;;
+platform)
+	platform_build "${2:?platform required (linux/amd64 or linux/arm64)}"
 	;;
 native)
 	native_build
-	if [ "${2:-}" = uv ]; then
-		fossil uv add "$DIST"/ucstat-* 2>/dev/null || true
+	if [ "${2:-}" = uv ] || [ "${UV:-0}" = 1 ]; then
+		(
+			cd "$DIST" &&
+				for f in ucstat-*.tar.xz ucstat-*.zip; do
+					[ -f "$f" ] && fossil uv add "$f"
+				done &&
+				fossil uv sync
+		)
 	fi
 	;;
 *)
-	echo "usage: mkrel [farm|container|native [uv]]" >&2
+	echo "usage: mkrel [farm|container|platform PLAT|native [uv]]" >&2
 	exit 2
 	;;
 esac
