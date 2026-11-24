@@ -125,7 +125,9 @@ v0.2.0 (Unicode 18.0.0)
 
 The [aaronland/go-ucd][go-ucd] package has a similar purpose, with a CLI program making related reports. I would have liked to use that instead of building this, but I failed at the first hurdle: my immediate need was reporting the maximum age of a given body of Unicode text, which it does not do, despite having glommed the UCD namespace unto itself. Should it not present _everything_ in [UCD], then, including a report on code point age?
 
-Here’s hoping that author will soon make this project obsolete. 😆
+We hope Aaron will soon make this project obsolete 😆 and if not that, then at least steal everything worth making a library out of so that we can take `go-ucd` as a dep, hollowing this project out as nothing but an alternative front end.
+
+What we _don’t_ want is for the internal library core of `ucstat` to go into direct competition. The last thing the Go ecosystem needs is more “Now which of these N overlapping libraries should I be using…?”
 
 [go-ucd]: https://github.com/aaronland/go-ucd
 
