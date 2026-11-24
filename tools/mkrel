@@ -1,10 +1,19 @@
 #!/bin/bash -e
 # Usage: mkrel                   - full release cutover (from a trunk checkout):
-#                                  update ../release, merge trunk, make test,
-#                                  farm artifacts, fossil ci --tag. Requires TAG.
+#                                  commit ChangeLog.md + Taskfile.yaml version
+#                                  bump if those are the only local edits;
+#                                  update ../release, merge trunk (working tree
+#                                  only), make test, farm artifacts there, then
+#                                  fossil ci --tag. Requires TAG.
 #        mkrel farm              - build native + container artifacts in-tree
 #        mkrel container         - build (and optionally push) container image
 #        mkrel native [uv]       - host binary + archive in dist/
+#
+# fossil merge does not create a check-in; the release-branch commit and v* tag
+# happen after farm. Re-running after a successful cutover that already merges
+# tip-of-trunk is a no-op, cutover re-farms only. A non-empty merge farms then
+# ci --tag (same-name tags override the prior tip). On merge conflict, test
+# failure, or farm failure, the uncommitted merge is left for diagnosis / re-run.
 #
 # Simplified relative to rejig (no CGO farm matrix). Env: TAG (or VERSION),
 # BRANCH, PRIOR, COMMIT, COMMIT_TIME, PUSH=1 to push the image.
@@ -74,24 +83,6 @@ container_build() {
 	fi
 }
 
-cutover() {
-	local ver=${TAG:?TAG required}
-	local rel
-	rel="$(cd "$ROOT/.." && pwd)/release"
-	if [ ! -d "$rel" ]; then
-		echo "mkrel: missing sibling checkout at $rel (fossil open … release)" >&2
-		exit 1
-	fi
-	(
-		cd "$rel"
-		fossil update release
-		fossil merge trunk
-		make test
-		TAG="$ver" PRIOR="$ver" BRANCH=release ./tools/mkrel farm
-		fossil ci -m "Release v$ver" --tag "v$ver" || true
-	)
-}
-
 farm() {
 	local ver=${TAG:?TAG required for farm}
 	native_build
@@ -99,6 +90,124 @@ farm() {
 	if [ "${1:-}" = uv ] || [ "${UV:-0}" = 1 ]; then
 		fossil uv add "$DIST"/ucstat-* 2>/dev/null || true
 	fi
+}
+
+fossil_repo() {
+	(cd "$1" && fossil info 2>/dev/null | awk '/^repository:/ { print $2; exit }')
+}
+
+require_clean() {
+	local dir=$1 label=$2
+	if [ -n "$(cd "$dir" && fossil changes 2>/dev/null)" ]; then
+		echo "mkrel: $label checkout is not clean" >&2
+		exit 1
+	fi
+}
+
+# Trunk may be dirty with the final ChangeLog date/title and Taskfile VERSION
+# bump; commit those, then require a clean tree. Anything else is refused.
+commit_trunk_release_prep() {
+	local changes unexpected kind path
+	changes=$(cd "$ROOT" && fossil changes 2>/dev/null || true)
+	if [ -z "$changes" ]; then
+		return 0
+	fi
+
+	unexpected=
+	while read -r kind path; do
+		[ -n "$kind" ] || continue
+		case "$path" in
+		ChangeLog.md|Taskfile.yaml)
+			if [ "$kind" != "EDITED" ]; then
+				unexpected="$unexpected $kind:$path"
+			fi
+			;;
+		*)
+			unexpected="$unexpected $kind:$path"
+			;;
+		esac
+	done <<EOF
+$changes
+EOF
+
+	if [ -n "$unexpected" ]; then
+		echo "mkrel: trunk has unexpected local changes (only ChangeLog.md and Taskfile.yaml edits are allowed):$unexpected" >&2
+		exit 1
+	fi
+
+	(cd "$ROOT" && fossil ci --comment "Version $TAG" -- \
+		ChangeLog.md Taskfile.yaml)
+}
+
+# True if the current release checkout already carries tag v$TAG.
+release_has_tag() {
+	(cd "$1" && fossil tag list current 2>/dev/null | grep -qx "v$TAG")
+}
+
+# Full cutover into the sibling ../release checkout, then farm there.
+# fossil merge only updates the working tree; fossil ci closes the merge.
+cutover() {
+	local REL trunk_repo rel_repo branch rel_changes already_tagged
+
+	[ -n "$TAG" ] || {
+		echo "mkrel: TAG (or VERSION) must be set for a full release" >&2
+		exit 1
+	}
+
+	branch=$(cd "$ROOT" && fossil branch current 2>/dev/null || true)
+	if [ "$branch" != "trunk" ]; then
+		echo "mkrel: must run from a trunk checkout (got ${branch:-unknown})" >&2
+		exit 1
+	fi
+
+	REL=$(cd "$ROOT/.." && pwd)/release
+	if [ ! -d "$REL" ]; then
+		echo "mkrel: sibling release checkout not found at $REL" >&2
+		exit 1
+	fi
+	if [ ! -e "$REL/.fslckout" ] && [ ! -e "$REL/_FOSSIL_" ]; then
+		echo "mkrel: $REL is not a Fossil checkout" >&2
+		exit 1
+	fi
+
+	trunk_repo=$(fossil_repo "$ROOT")
+	rel_repo=$(fossil_repo "$REL")
+	if [ -z "$trunk_repo" ] || [ "$trunk_repo" != "$rel_repo" ]; then
+		echo "mkrel: trunk and ../release must share the same Fossil repository" >&2
+		exit 1
+	fi
+
+	commit_trunk_release_prep
+	require_clean "$ROOT" "trunk"
+
+	rel_changes=$(cd "$REL" && fossil changes 2>/dev/null || true)
+
+	cd "$REL"
+	if [ -z "$rel_changes" ]; then
+		fossil update release
+		already_tagged=0
+		release_has_tag "$REL" && already_tagged=1
+		fossil merge trunk
+		# Already tagged and tip-of-trunk already merged: re-farm only.
+		if [ -z "$(fossil changes 2>/dev/null || true)" ] && [ "$already_tagged" -eq 1 ]; then
+			echo "mkrel: release already at tip-of-trunk with v$TAG; resuming farm" >&2
+			ROOT=$REL
+			DIST=$REL/dist
+			farm
+			return
+		fi
+	else
+		# Resume an uncommitted merge left by a prior failed cutover.
+		# Do not fossil update — that would discard the merge.
+		echo "mkrel: release checkout has local changes; resuming uncommitted merge" >&2
+	fi
+
+	# Leave an uncommitted merge on conflict, test failure, or farm failure.
+	make test
+	ROOT=$REL
+	DIST=$REL/dist
+	farm
+	fossil ci --tag "v$TAG" --comment "Released version v$TAG"
 }
 
 case "$mode" in
