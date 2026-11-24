@@ -25,13 +25,15 @@ import (
 
 type options struct {
 	ShowVersion bool `long:"version" description:"Show version and exit"`
+	Details     bool `long:"details" description:"Report properties for each character"`
+	JSON        bool `long:"json" description:"Emit one JSON document on stdout"`
 }
 
 func main() {
-	os.Exit(run(os.Args[1:]))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout))
 }
 
-func run(args []string) int {
+func run(args []string, stdin io.Reader, stdout io.Writer) int {
 	setupSlog()
 
 	var opts options
@@ -39,9 +41,11 @@ func run(args []string) int {
 	parser.Usage = "[options] [file ...]"
 	parser.ShortDescription = "Unicode text statistics"
 	parser.LongDescription = "Report statistics about Unicode text from stdin or named files.\n" +
-		"By default, prints the maximum Unicode Age among assigned code points\n" +
-		"(the oldest Unicode edition that can represent the input).\n" +
-		"ASCII-only input (no code point above 0x7F) is reported as ASCII."
+		"One decoded character (or --details) prints per-character properties\n" +
+		"followed by the aggregate summary; two or more characters print the\n" +
+		"aggregate alone (maximum Unicode Age).\n" +
+		"ASCII-only input (no code point above 0x7F) is reported as ASCII.\n" +
+		"Use --json for a single machine-readable document on stdout."
 
 	rest, err := parser.ParseArgs(args)
 	if err != nil {
@@ -51,54 +55,92 @@ func run(args []string) int {
 		return 1
 	}
 	if opts.ShowVersion {
-		fmt.Println(version.BinaryBuildVersion(true))
-		return 0
-	}
-
-	var m age.Max
-	if len(rest) == 0 {
-		if err := consume(os.Stdin, "-", &m); err != nil {
+		if _, err := fmt.Fprintln(stdout, version.BinaryBuildVersion(true)); err != nil {
 			slog.Error(err.Error())
 			return 1
 		}
-	} else {
-		for _, path := range rest {
-			if path == "-" {
-				if err := consume(os.Stdin, "-", &m); err != nil {
-					slog.Error(err.Error())
-					return 1
-				}
-				continue
-			}
-			f, err := os.Open(path)
-			if err != nil {
-				slog.Error("open failed", "path", path, "err", err)
-				return 1
-			}
-			err = consume(f, path, &m)
-			_ = f.Close()
-			if err != nil {
-				slog.Error(err.Error())
-				return 1
-			}
-		}
+		return 0
+	}
+
+	runes, m, err := collect(stdin, rest)
+	if err != nil {
+		slog.Error(err.Error())
+		return 1
 	}
 
 	if m.Unassigned() > 0 {
 		slog.Warn("input contains unassigned code points", "count", m.Unassigned())
 	}
-	if m.Assigned() == 0 {
+
+	detail := opts.Details || len(runes) == 1
+	if detail {
+		d := buildDetail(runes, &m)
+		if opts.JSON {
+			if err := writeJSON(stdout, d); err != nil {
+				slog.Error(err.Error())
+				return 1
+			}
+			return 0
+		}
+		if err := writeDetailTabular(stdout, d); err != nil {
+			slog.Error(err.Error())
+			return 1
+		}
 		return 0
 	}
-	fmt.Println("Maximum age:", m.Version())
+
+	a := buildAggregate(&m)
+	if opts.JSON {
+		if err := writeJSON(stdout, a); err != nil {
+			slog.Error(err.Error())
+			return 1
+		}
+		return 0
+	}
+	if a.Chars == nil || *a.Chars == 0 {
+		return 0
+	}
+	if err := writeAggregateTabular(stdout, a); err != nil {
+		slog.Error(err.Error())
+		return 1
+	}
 	return 0
 }
 
-func consume(r io.Reader, name string, m *age.Max) error {
-	return scan.Reader(r, name, func(ru rune) error {
+func collect(stdin io.Reader, paths []string) ([]rune, age.Max, error) {
+	var runes []rune
+	var m age.Max
+	observe := func(ru rune) error {
+		runes = append(runes, ru)
 		m.Observe(ru)
 		return nil
-	})
+	}
+
+	if len(paths) == 0 {
+		if err := scan.Reader(stdin, "-", observe); err != nil {
+			return nil, m, err
+		}
+		return runes, m, nil
+	}
+
+	for _, path := range paths {
+		if path == "-" {
+			if err := scan.Reader(stdin, "-", observe); err != nil {
+				return nil, m, err
+			}
+			continue
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, m, fmt.Errorf("open failed: path %s: %w", path, err)
+		}
+		err = scan.Reader(f, path, observe)
+		_ = f.Close()
+		if err != nil {
+			return nil, m, err
+		}
+	}
+	return runes, m, nil
 }
 
 func setupSlog() {

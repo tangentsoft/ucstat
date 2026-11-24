@@ -48,7 +48,7 @@ Makefile targets are thin shims that delegate to `task`. Prefer `task`
 
 | Package | Purpose |
 |---------|---------|
-| `cmd/ucstat` | Main binary |
+| `cmd/ucstat` | Main binary; detail/aggregate report + tabular/JSON |
 | `internal/version` | Link-time SemVer / `BinaryBuildVersion` |
 | `internal/scan` | UTF-8 rune streaming |
 | `internal/age` | Age lookup + MaxAge; codegen |

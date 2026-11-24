@@ -2,9 +2,29 @@
 
 This Unix-style filter collects statistics about a body of text from standard input or named files, then reports what it finds.
 
-The initial version of this tool reports only the **maximum Unicode age** for the input text, being the oldest edition of the Unicode Standard that can represent every assigned code point in the input.
+The tool reports:
 
-Further statistics may follow: categories, scripts, encodings, normalization, names, and so on.
+*   **Maximum Unicode age**, being the oldest edition of the Unicode Standard that can represent every assigned code point found in the input. ASCII-only input is detected and reported, not as Unicode 1.1.
+
+*   **Character counts** are given both as a decoded total and as a count of how many of those have code point assignments in the version of Unicode baked in at build time.
+
+## Flags
+
+### --details
+
+If you give the program a single character…
+
+```sh
+echo -n 'a' | ucstat
+```
+
+…it reports more details about that character than are given in the default aggregate statistics output mode. Give the `--details` flag to give these details for every input character.
+
+### --json
+
+This switches the default human-readable tabular output mode to give the same data in JSON form, for automated consumption.
+
+Warnings and errors are on stderr to allow redirection of this without worry over intermixing those with the result data.
 
 ## Downloads
 
@@ -67,7 +87,7 @@ $ cd ../release && fossil up && task && ./ucstat --version
 v0.1.0
 ```
 
-## Related work
+## Related Work
 
 The [aaronland/go-ucd][go-ucd] package has a similar purpose, with a CLI program making related reports. I would have liked to use that instead of building this, but I failed at the first hurdle: my immediate need was reporting the maximum age of a given body of Unicode text, which it does not do, despite having glommed the UCD namespace unto itself. Should it not present _everything_ in [UCD], then, including a report on code point age?
 
