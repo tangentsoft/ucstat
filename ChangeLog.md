@@ -1,5 +1,19 @@
 # Change Log
 
+## Unreleased
+
+-   JSON reports now include a per-form `norm` map (`nfc`/`nfd`/`nfkc`/
+    `nfkd` → `yes`/`no`/`maybe`) alongside the collapsed `normalized`
+    label.
+
+-   Aggregate and detail reports expose an explicit `unassigned` count
+    (JSON always; tabular when the count is non-zero).
+
+-   Detail-mode names cover ISO C1 controls (U+0080–U+009F) via
+    NameAliases, and prefer formal Name_Alias corrections over defective
+    character names.
+
+
 ## Version 0.2.0
 
 -   For input text that is ASCII-only, reporting it as such rather than

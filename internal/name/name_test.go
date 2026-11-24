@@ -23,8 +23,11 @@ func TestNameKnown(t *testing.T) {
 		{0x000A, "LINE FEED", true},
 		{0x0007, "ALERT", true},
 		{0x007F, "DELETE", true},
-		{0x0085, "", false}, // U+0085 NEXT LINE (ISO C1); no fallback
-		{0x0378, "", false}, // unassigned in BMP
+		{0x0080, "PADDING CHARACTER", true}, // C1 figment
+		{0x0085, "NEXT LINE", true},         // C1 control
+		{0x009B, "CONTROL SEQUENCE INTRODUCER", true},
+		{0x01A2, "LATIN CAPITAL LETTER GHA", true}, // Name_Alias correction
+		{0x0378, "", false},                        // unassigned in BMP
 	}
 	for _, tc := range cases {
 		got, ok := Name(tc.r)

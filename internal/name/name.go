@@ -12,11 +12,12 @@ import (
 	"strings"
 )
 
-// Name returns the Unicode Name property for r. ASCII control codes
-// U+0000–U+001F (ISO/IEC 2022 “C0” primary controls) and U+007F DELETE
-// have no Name in DerivedName.txt; for those, the primary formal
-// control alias from NameAliases.txt is returned instead. ok is false
-// for other unlabeled points (private-use, surrogates, unassigned, …).
+// Name returns the Unicode Name property for r. Control codes with no
+// Name in DerivedName.txt (C0 U+0000–U+001F, DELETE, and C1
+// U+0080–U+009F) use the primary formal alias from NameAliases.txt.
+// When NameAliases records a type "correction", that alias is preferred
+// over the stable-but-defective Name. ok is false for other unlabeled
+// points (private-use, surrogates, unassigned, …).
 //
 // Pattern entries from DerivedName.txt (names containing '*') are
 // expanded by substituting the code point in 4- to 6-digit hex.
@@ -27,6 +28,9 @@ func Name(r rune) (string, bool) {
 	i := searchRanges(r)
 	if i < 0 {
 		return controlAlias(r)
+	}
+	if corr, ok := nameCorrection(r); ok {
+		return corr, true
 	}
 	n := names[i].name
 	if strings.Contains(n, "*") {

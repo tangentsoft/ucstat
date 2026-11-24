@@ -6,11 +6,11 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 *   **[Category][cat]** and **[Script][scr]** charts as a horizontal histogram reporting the classes of each present in the input, scaled to the terminal’s width. The output includes the Unicode jargon short form, the human-readable long name, and a count at each bar’s tip.
 
-*   **Count** of characters seen, given both as a decoded total and those with code point assignments in the [UCD] version baked in at build time.
+*   **Count** of characters seen, given as a decoded total, those with code point assignments in the [UCD] version baked in at build time, and an explicit unassigned count when any appear.
 
 *   **Encoding** when detected from a leading BOM (UTF-8, UTF-16 LE/BE, or UTF-32 LE/BE)
 
-*   **[Normalization][norm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; a given input can be both NFC and NFD for pure ASCII and text uncomplicated by decomposable characters.
+*   **[Normalization][norm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; a given input can be both NFC and NFD for pure ASCII and text uncomplicated by decomposable characters. JSON also includes a per-form `norm` map (`yes`/`no`/`maybe`).
 
 [Details mode](#details) adds per-character reporting along those same lines.
 

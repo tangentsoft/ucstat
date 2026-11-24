@@ -66,7 +66,7 @@ func TestRunOneRuneDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC"}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json detail:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -106,7 +106,7 @@ func TestRunAggregate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"encoding":"UTF-8","age":"2.1","assigned":2,"chars":2,"categories":{"Lu":1,"Sc":1},"scripts":{"Latn":1,"Zyyy":1},"normalized":"all"}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"2.1","assigned":2,"unassigned":0,"chars":2,"categories":{"Lu":1,"Sc":1},"scripts":{"Latn":1,"Zyyy":1},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -118,7 +118,7 @@ func TestRunAggregateASCII(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"encoding":"UTF-8","age":"ASCII","assigned":2,"chars":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2},"normalized":"all"}` + "\n"
+	wantJSON := `{"encoding":"UTF-8","age":"ASCII","assigned":2,"unassigned":0,"chars":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2},"normalized":"all","norm":{"nfc":"yes","nfd":"yes","nfkc":"yes","nfkd":"yes"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json ASCII aggregate:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -143,7 +143,7 @@ func TestRunDetailsFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","script":"Latn","nfc_qc":"Y","nfd_qc":"Y","nfkc_qc":"Y","nfkd_qc":"Y"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":2,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2},"normalized":"NFC, NFKC"}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+0041","char":"A","age":"ASCII","name":"LATIN CAPITAL LETTER A","category":"Lu","script":"Latn","nfc_qc":"Y","nfd_qc":"Y","nfkc_qc":"Y","nfkd_qc":"Y"},{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-8","age":"1.1","assigned":2,"unassigned":0,"categories":{"Ll":1,"Lu":1},"scripts":{"Latn":2},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("json --details:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -238,7 +238,7 @@ func TestRunUTF16LEDetail(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC"}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("UTF-16LE json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -259,7 +259,7 @@ func TestRunEncodingFlagUTF32LE(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-32LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC"}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-32LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("forced UTF-32LE json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -272,7 +272,7 @@ func TestRunEncodingFlagBOMOverride(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC"}` + "\n"
+	wantJSON := `{"chars":[{"cp":"U+00E9","char":"é","age":"1.1","name":"LATIN SMALL LETTER E WITH ACUTE","category":"Ll","script":"Latn","nfc_qc":"Y","nfd_qc":"N","nfkc_qc":"Y","nfkd_qc":"N"}],"encoding":"UTF-16LE","age":"1.1","assigned":1,"unassigned":0,"categories":{"Ll":1},"scripts":{"Latn":1},"normalized":"NFC, NFKC","norm":{"nfc":"yes","nfd":"no","nfkc":"yes","nfkd":"no"}}` + "\n"
 	if out.String() != wantJSON {
 		t.Fatalf("BOM override json:\n got %q\nwant %q", out.String(), wantJSON)
 	}
@@ -300,6 +300,47 @@ func TestRunEncodingFlagMultiInputBOMWins(t *testing.T) {
 	}
 	if !strings.Contains(got, `"UTF-8"`) || !strings.Contains(got, `"UTF-16LE"`) {
 		t.Fatalf("want UTF-8 (forced) and UTF-16LE (BOM), got %s", got)
+	}
+}
+
+func TestRunUnassigned(t *testing.T) {
+	withChartWidth(t, 40)
+	// U+0378 is unassigned in the BMP.
+	input := "A\u0378"
+	var out bytes.Buffer
+	code := run([]string{"--json"}, strings.NewReader(input), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got := out.String()
+	if !strings.Contains(got, `"assigned":1`) || !strings.Contains(got, `"unassigned":1`) || !strings.Contains(got, `"chars":2`) {
+		t.Fatalf("want assigned=1 unassigned=1 chars=2, got %s", got)
+	}
+
+	out.Reset()
+	code = run([]string{}, strings.NewReader(input), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	tabular := out.String()
+	if !strings.Contains(tabular, "Assigned: 1/2\n") {
+		t.Fatalf("want Assigned 1/2, got %s", tabular)
+	}
+	if !strings.Contains(tabular, "Unassigned: 1\n") {
+		t.Fatalf("want Unassigned 1, got %s", tabular)
+	}
+}
+
+func TestRunC1ControlName(t *testing.T) {
+	withChartWidth(t, 40)
+	var out bytes.Buffer
+	code := run([]string{"--json"}, strings.NewReader("\u0085"), &out)
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got := out.String()
+	if !strings.Contains(got, `"name":"NEXT LINE"`) {
+		t.Fatalf("want C1 Name_Alias NEXT LINE, got %s", got)
 	}
 }
 

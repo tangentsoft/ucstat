@@ -61,14 +61,16 @@ type detailGroup struct {
 // Total character count is len(Chars); assigned == len(Chars) means
 // no unassigned code points.
 type detailResult struct {
-	Chars      []charRecord      `json:"chars"`
-	Encoding   string            `json:"encoding,omitempty"`
-	Encodings  map[string]string `json:"encodings,omitempty"`
-	Age        string            `json:"age,omitempty"`
-	Assigned   *int              `json:"assigned,omitempty"`
+	Chars       []charRecord      `json:"chars"`
+	Encoding    string            `json:"encoding,omitempty"`
+	Encodings   map[string]string `json:"encodings,omitempty"`
+	Age         string            `json:"age,omitempty"`
+	Assigned    *int              `json:"assigned,omitempty"`
+	Unassigned  *int              `json:"unassigned,omitempty"`
 	Categories  map[string]int    `json:"categories,omitempty"`
 	Scripts     map[string]int    `json:"scripts,omitempty"`
 	Normalized  string            `json:"normalized,omitempty"`
+	Norm        map[string]string `json:"norm,omitempty"`
 	groups      []detailGroup
 }
 
@@ -76,14 +78,16 @@ type detailResult struct {
 // Chars is the total decoded character count; assigned == chars means
 // no unassigned code points. Empty input is {"chars":0}.
 type aggregateResult struct {
-	Encoding   string            `json:"encoding,omitempty"`
-	Encodings  map[string]string `json:"encodings,omitempty"`
-	Age        string            `json:"age,omitempty"`
-	Assigned   *int              `json:"assigned,omitempty"`
-	Chars      *int              `json:"chars,omitempty"`
-	Categories map[string]int    `json:"categories,omitempty"`
-	Scripts    map[string]int    `json:"scripts,omitempty"`
-	Normalized string            `json:"normalized,omitempty"`
+	Encoding    string            `json:"encoding,omitempty"`
+	Encodings   map[string]string `json:"encodings,omitempty"`
+	Age         string            `json:"age,omitempty"`
+	Assigned    *int              `json:"assigned,omitempty"`
+	Unassigned  *int              `json:"unassigned,omitempty"`
+	Chars       *int              `json:"chars,omitempty"`
+	Categories  map[string]int    `json:"categories,omitempty"`
+	Scripts     map[string]int    `json:"scripts,omitempty"`
+	Normalized  string            `json:"normalized,omitempty"`
+	Norm        map[string]string `json:"norm,omitempty"`
 }
 
 func ageLabel(r rune) (string, bool) {
@@ -162,12 +166,12 @@ func observeScripts(runes []rune) map[string]int {
 	return h.Map()
 }
 
-func observeNorm(runes []rune) string {
+func observeNorm(runes []rune) (label string, forms map[string]string) {
 	var s norm.Summary
 	for _, r := range runes {
 		s.Observe(r)
 	}
-	return s.Label()
+	return s.Label(), s.Map()
 }
 
 func charFromRune(r rune) charRecord {
@@ -216,14 +220,16 @@ func buildDetail(sources []inputSource, m *age.Max) detailResult {
 	out.Encoding = enc
 	out.Encodings = encs
 	assigned := m.Assigned()
+	unassigned := m.Unassigned()
 	out.Assigned = &assigned
+	out.Unassigned = &unassigned
 	if ver := m.Version(); ver != "" {
 		out.Age = ver
 	}
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
-	out.Normalized = observeNorm(runes)
+	out.Normalized, out.Norm = observeNorm(runes)
 	return out
 }
 
@@ -239,7 +245,9 @@ func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 	out.Encoding = enc
 	out.Encodings = encs
 	assigned := m.Assigned()
+	unassigned := m.Unassigned()
 	out.Assigned = &assigned
+	out.Unassigned = &unassigned
 	out.Chars = &total
 	if ver := m.Version(); ver != "" {
 		out.Age = ver
@@ -247,7 +255,7 @@ func buildAggregate(sources []inputSource, m *age.Max) aggregateResult {
 	runes := allRunes(sources)
 	out.Categories = observeCategories(runes)
 	out.Scripts = observeScripts(runes)
-	out.Normalized = observeNorm(runes)
+	out.Normalized, out.Norm = observeNorm(runes)
 	return out
 }
 
@@ -389,15 +397,18 @@ func writeDetailTabular(w io.Writer, d detailResult) error {
 		Encodings:  d.Encodings,
 		Age:        d.Age,
 		Assigned:   d.Assigned,
+		Unassigned: d.Unassigned,
 		Categories: d.Categories,
 		Scripts:    d.Scripts,
 		Normalized: d.Normalized,
+		Norm:       d.Norm,
 	}
 	if total > 0 {
 		a.Chars = &total
 	}
 	if a.Encoding == "" && len(a.Encodings) == 0 && a.Age == "" && a.Assigned == nil &&
-		len(a.Categories) == 0 && len(a.Scripts) == 0 && a.Normalized == "" {
+		a.Unassigned == nil && len(a.Categories) == 0 && len(a.Scripts) == 0 &&
+		a.Normalized == "" && len(a.Norm) == 0 {
 		return nil
 	}
 	if wrote {
@@ -510,6 +521,9 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	if a.Assigned != nil && a.Chars != nil {
 		labels = append(labels, "Assigned")
 	}
+	if a.Unassigned != nil && *a.Unassigned > 0 {
+		labels = append(labels, "Unassigned")
+	}
 	if a.Normalized != "" {
 		labels = append(labels, "Normalized")
 	}
@@ -526,6 +540,12 @@ func writeAggregateTabular(w io.Writer, a aggregateResult) error {
 	}
 	if a.Assigned != nil && a.Chars != nil {
 		if err := writeLabeled(w, "", width, "Assigned", fmt.Sprintf("%d/%d", *a.Assigned, *a.Chars)); err != nil {
+			return err
+		}
+		wroteBody = true
+	}
+	if a.Unassigned != nil && *a.Unassigned > 0 {
+		if err := writeLabeled(w, "", width, "Unassigned", strconv.Itoa(*a.Unassigned)); err != nil {
 			return err
 		}
 		wroteBody = true
