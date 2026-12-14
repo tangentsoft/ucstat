@@ -14,7 +14,12 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 [Details mode](#details) adds per-character reporting along those same lines.
 
+If you are reading this on [the read-only GitHub mirror][ghm], you might wish to know about [our official Fossil repo][ofr], where actual work occurs. PRs here will be manually translated into commits there.
+
 [JSON]: #json
+
+[ghm]: https://github.com/tangentsoft/ucstat
+[ofr]: https://tangentsoft.com/ucstat/
 
 [blk]: https://www.unicode.org/reports/tr44/#Block
 [cat]: https://www.unicode.org/reports/tr44/#General_Category
