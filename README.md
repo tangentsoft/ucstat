@@ -74,7 +74,7 @@ Combine this with `--details` to include an array of per-character information i
 ## Downloads
 
 Pre-built static binaries for Windows, macOS, and Linux (amd64 and arm64) are
-[available here](/uvlist) for direct download.
+[available here][uvdl] for direct download.
 
 Our versionless URLs allow pulling the current release without prior knowledge of its version number.[^verdl]
 
@@ -86,6 +86,8 @@ v0.2.0 (Unicode 18.0.0)
 ```
 
 [^verdl]: Those who need a specific version can pull its source code using its [Fossil tag](/taglist) and [build] from that.
+
+[uvdl]:  https://tangentsoft.com/ucstat/uvlist
 
 [build]: #build
 [Quay]:  https://quay.io/tangent/ucstat
