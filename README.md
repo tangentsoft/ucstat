@@ -8,13 +8,15 @@ This Unix-style filter collects statistics about a body of text from standard in
 
 *   **Count** of total characters seen, plus separate reporting on those able to be decoded under the [UCD] version baked in at build time, including a count of unassigned code points when any appear.
 
-*   **Encoding** when detected from a leading BOM(^BOMs are not counted as input characters.)
+*   **Encoding** when detected from a leading [BOM][^BOMin]
 
 *   **[Normalization][nrm]** indicates which [Unicode normalization forms][unf] leave the input unchanged; pure ASCII is both NFC _and_ NFD by this definition, as is text uncomplicated by decomposable characters. [JSON] output also includes a per-form `norm` map (`yes`/`no`/`maybe`).
 
 [Details mode](#details) adds per-character reporting along those same lines.
 
 If you are reading this on [the read-only GitHub mirror][ghm], you might wish to know about [our official Fossil repo][ofr], where actual work occurs. PRs here will be manually translated into commits there.
+
+[^BOMin]: BOMs are not counted as input characters.
 
 [JSON]: #json
 
@@ -45,7 +47,7 @@ Aggregate statistics continue to be reported in this mode.
 
 ### --encoding
 
-Force the input encoding when there is no BOM.(^When a BOM is present and `--encoding` names a different encoding, `ucstat` warns, then takes the BOM as authoritative for that data stream. This condition is easiest to trigger when giving multiple inputs, which is why `ucstat` prefers the per-input BOM check.) Accepted names are:
+Force the input encoding when there is no BOM.[^BOMenc] Accepted names are:
 
 * `UTF-8`
 * `UTF-16LE`
@@ -58,6 +60,8 @@ Hyphens and case are flexible. Bare `UTF-16`/`UTF-32` are rejected as ambiguous.
 ```sh
 iconv -f utf8 -t utf-32le < README.md | ucstat --encoding=utf-32le
 ```
+
+[^BOMenc]: When a BOM is present and `--encoding` names a different encoding, `ucstat` warns, then takes the BOM as authoritative for that data stream. This condition is easiest to trigger when giving multiple inputs, which is why `ucstat` prefers the per-input BOM check.
 
 ### --json
 
@@ -72,7 +76,7 @@ Combine this with `--details` to include an array of per-character information i
 Pre-built static binaries for Windows, macOS, and Linux (amd64 and arm64) are
 [available here](/uvlist) for direct download.
 
-Our versionless URLs allow pulling the current release without prior knowledge of its version number.(^Those who need a specific version can pull its source code using its [Fossil tag](/taglist) and [build] from that.)
+Our versionless URLs allow pulling the current release without prior knowledge of its version number.[^verdl]
 
 We push release images to [Quay] to allow direct runs, without manually downloading and installing the binary first:
 
@@ -80,6 +84,8 @@ We push release images to [Quay] to allow direct runs, without manually download
 $ podman run --rm -i quay.io/tangent/ucstat --version
 v0.2.0 (Unicode 18.0.0)
 ```
+
+[^verdl]: Those who need a specific version can pull its source code using its [Fossil tag](/taglist) and [build] from that.
 
 [build]: #build
 [Quay]:  https://quay.io/tangent/ucstat
