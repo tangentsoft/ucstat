@@ -123,7 +123,7 @@ The `--version` flag reports the current Unicode standard in effect at build tim
 
 ### Versioning
 
-Day-to-day work is done on Fossil `trunk`, with branches used when a feature needs multiple commits that would destabilize trunk if made there prior to the final merge point. Releases use a sibling checkout `../release` checkout pinned to the `release` branch. This selects the `--version` flag output format:
+Day-to-day work is done on Fossil `trunk`, with branches used when a feature needs multiple commits that would destabilize trunk if made there prior to the final merge point. Releases use a sibling `../release` checkout pinned to the `release` branch. This selects the `--version` flag output format:
 
 ```shell
 $ task && ./ucstat --version
